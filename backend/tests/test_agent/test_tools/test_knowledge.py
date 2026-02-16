@@ -55,7 +55,7 @@ class TestKnowledgeTool(unittest.TestCase):
             published_api_datetime=None,
             published_api_codebuild_id=None,
             conversation_quick_starters=[],
-            bedrock_knowledge_base=None,
+            vertex_ai_vector_search_endpoint=None,
             bedrock_guardrails=None,
             active_models=ActiveModelsModel(),
             shared_scope="private",

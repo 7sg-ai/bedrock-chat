@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: "2010-09-09"
+# GCP Deployment Manager config (YAML) or convert to Terraform
 Description: A template to deploy the Bedrock-Claude Chat application with customizable parameters.
 
 Parameters:
@@ -34,8 +34,10 @@ Parameters:
     Default: "v3"
 
 Resources:
-  ProjectRole:
-    Type: AWS::IAM::Role
+  # GCP equivalent: ServiceAccount and IAM bindings
+# resources:
+# - name: project-service-account
+#   type: iam.v1.serviceAccount
     Properties:
       AssumeRolePolicyDocument:
         Statement:
@@ -105,8 +107,10 @@ Resources:
       PolicyName: ProjectRoleDefaultPolicy
       Roles:
         - Ref: ProjectRole
-  Project:
-    Type: AWS::CodeBuild::Project
+  # GCP equivalent: Cloud Build or Cloud Run service
+# resources:
+# - name: cloud-build-trigger
+#   type: cloudbuild.v1.BuildTrigger
     Properties:
       Artifacts:
         Type: NO_ARTIFACTS
@@ -130,8 +134,10 @@ Resources:
             Value: !Ref Ipv6Ranges
           - Name: DISABLE_IPV6
             Value: !Ref DisableIpv6
-          - Name: ALLOWED_SIGN_UP_EMAIL_DOMAINS
-            Value: !Ref AllowedSignUpEmailDomains
+          - name: GCP_PROJECT_ID
+            value: "my-gcp-project"
+          - name: GCP_REGION
+            value: "us-central1"
           - Name: BEDROCK_REGION
             Value: !Ref BedrockRegion
           - Name: CDK_JSON_OVERRIDE

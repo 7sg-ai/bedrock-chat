@@ -2,7 +2,11 @@ from typing import Annotated, Literal
 
 from app.repositories.models.common import Base64EncodedBytes
 from app.routes.schemas.base import BaseSchema
-from mypy_boto3_bedrock_runtime.literals import DocumentFormatType, ImageFormatType
+from typing import Literal
+
+# GCP Vertex AI does not use Bedrock-specific types; define local literals or use generic strings
+DocumentFormatType = Literal["pdf", "txt", "docx", "html", "md"]
+ImageFormatType = Literal["png", "jpeg", "jpg", "webp", "gif"]
 from pydantic import Discriminator, Field, JsonValue, root_validator
 
 type_model_name = Literal[

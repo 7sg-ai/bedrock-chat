@@ -9,7 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-import boto3
+from google.cloud import datastore, secretmanager, storage
 from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 from reretry import retry
@@ -23,9 +23,12 @@ logger = logging.getLogger("migration")
 ################################
 
 # Region where dynamodb is located
-REGION = "ap-northeast-1"
+PROJECT_ID = "your-gcp-project-id"
+REGION = "asia-northeast1"
 
-V2_CONVERSATION_TABLE = "BedrockChatStack-DatabaseConversationTableXXXX"
+V2_CONVERSATION_KIND = "ConversationV2"
+V3_CONVERSATION_KIND = "ConversationV3"
+V3_BOT_KIND = "BotV3"
 V3_CONVERSATION_TABLE = "BedrockChatStack-DatabaseConversationTableV3XXXX"
 V3_BOT_TABLE = "BedrockChatStack-DatabaseBotTableV3XXXXX"
 
@@ -33,15 +36,17 @@ V3_BOT_TABLE = "BedrockChatStack-DatabaseBotTableV3XXXXX"
 # End Configuration
 ################################
 
-BATCH_SIZE = 25  # DynamoDB WriteReques limit (DO NOT CHANGE)
+BATCH_SIZE = 500  # GCP Datastore batch limit
 
 
 def get_dynamodb_client():
-    return boto3.client("dynamodb", region_name=REGION)
+    from google.cloud import datastore
+return datastore.Client()
 
 
 def get_v2_table():
-    return boto3.resource("dynamodb", region_name=REGION).Table(V2_CONVERSATION_TABLE)
+    from google.cloud import datastore
+return datastore.Client()
 
 
 def get_v3_bot_table():
@@ -77,9 +82,9 @@ def fetch_original_bot_owner(user_id: str, bot_id: str) -> Optional[str]:
         table = get_v2_table()
         logger.info(f"Finding owner for bot: {bot_id}")
 
-        items = query_items(
-            table, Key("PublicBotId").eq(bot_id), index_name="PublicBotIdIndex"
-        )
+        query = client.query(kind="Bot")
+query.add_filter("PublicBotId", "=", bot_id)
+items = list(query.fetch())
 
         if items:
             # 公開ボットのオーナーIDを返す
@@ -119,7 +124,11 @@ def scan_items(
         if last_evaluated_key:
             scan_kwargs["ExclusiveStartKey"] = last_evaluated_key
 
-        response = table.scan(**scan_kwargs)
+        query = client.query(kind="Conversation")
+if filter_expression:
+    # Convert DynamoDB filter to GQL or property filter
+    pass
+items = list(query.fetch())
         items.extend(response.get("Items", []))
 
         last_evaluated_key = response.get("LastEvaluatedKey")
@@ -163,7 +172,9 @@ def query_items(table, key_condition_expression, filter_expression=None, index_n
         if last_evaluated_key:
             query_kwargs["ExclusiveStartKey"] = last_evaluated_key
 
-        response = table.query(**query_kwargs)
+        query = client.query(kind="Conversation")
+query.add_filter("PK", "=", pk)
+items = list(query.fetch())**query_kwargs)
         items.extend(response.get("Items", []))
 
         last_evaluated_key = response.get("LastEvaluatedKey")

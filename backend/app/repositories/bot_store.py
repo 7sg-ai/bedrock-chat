@@ -3,7 +3,7 @@ import os
 import random
 import time
 
-from app.repositories.common import get_opensearch_client
+from app.repositories.common import get_gcp_search_client
 from app.repositories.models.custom_bot import BotMeta
 from app.user import User
 from opensearchpy import OpenSearch
@@ -46,7 +46,7 @@ def find_bots_by_query(
         - Only accessible to the owner (`PK.keyword = user.id`)
         - Admins can see their own private bots (`PK.keyword = admin-user`)
     """
-    client = client or get_opensearch_client()
+    client = client or get_gcp_search_client()
     logger.info(f"Searching bots with query: {query}")
 
     # Include only BOT items

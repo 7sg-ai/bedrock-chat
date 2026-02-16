@@ -4,7 +4,7 @@ import os
 from datetime import datetime
 from typing import Any, Literal
 
-import boto3
+from google.cloud import storage, secretmanager
 from app.repositories.models.custom_bot_guardrails import BedrockGuardrailsModel
 from app.user import User
 from botocore.client import Config
@@ -13,7 +13,8 @@ from botocore.exceptions import ClientError
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
-REGION = os.environ.get("REGION", "us-east-1")
+PROJECT_ID = os.environ.get("PROJECT_ID", "default-project")
+LOCATION = os.environ.get("LOCATION", "us-central1")
 BEDROCK_REGION = os.environ.get("BEDROCK_REGION", "us-east-1")
 ENV_NAME = os.environ.get("ENV_NAME", "default")
 
@@ -24,7 +25,7 @@ logger.debug(f"ENV_NAME: {ENV_NAME}")
 PUBLISH_API_CODEBUILD_PROJECT_NAME = os.environ.get(
     "PUBLISH_API_CODEBUILD_PROJECT_NAME", ""
 )
-USER_POOL_ID = os.environ.get("USER_POOL_ID", "")
+SERVICE_ACCOUNT_EMAIL = os.environ.get("SERVICE_ACCOUNT_EMAIL", "")
 
 
 def snake_to_camel(snake_str):
@@ -37,22 +38,26 @@ def is_running_on_lambda():
 
 
 def get_bedrock_client(region=BEDROCK_REGION):
-    client = boto3.client("bedrock", region_name=region)
+    from google.cloud import aiplatform
+client = aiplatform.Client(project=PROJECT_ID)
     return client
 
 
 def get_bedrock_runtime_client(region=BEDROCK_REGION):
-    client = boto3.client("bedrock-runtime", region_name=region)
+    from google.cloud import aiplatform
+client = aiplatform.PredictionServiceClient()
     return client
 
 
 def get_bedrock_agent_client(region=BEDROCK_REGION):
-    client = boto3.client("bedrock-agent", region_name=region)
+    from google.cloud import aiplatform
+client = aiplatform.AgentEngineClient()
     return client
 
 
 def get_bedrock_agent_runtime_client(region=BEDROCK_REGION):
-    client = boto3.client("bedrock-agent-runtime", region_name=region)
+    from google.cloud import aiplatform
+client = aiplatform.AgentEngineRuntimeClient()
     return client
 
 
@@ -112,21 +117,26 @@ def delete_file_from_s3(bucket: str, key: str, ignore_not_exist: bool = False):
     # Check if the file exists
     if not ignore_not_exist:
         try:
-            client.head_object(Bucket=bucket, Key=key)
+            bucket = client.bucket(bucket)
+blob = bucket.blob(key)
+if not blob.exists(): raise FileNotFoundError(...)
         except ClientError as e:
             if e.response["Error"]["Code"] == "404":
                 raise FileNotFoundError(f"The file does not exist in bucket.")
             else:
                 raise
 
-    response = client.delete_object(Bucket=bucket, Key=key)
+    bucket = client.bucket(bucket)
+blob = bucket.blob(key)
+blob.delete()
     return response
 
 
 def delete_files_with_prefix_from_s3(bucket: str, prefix: str):
     """Delete all objects with the given prefix from the given bucket."""
     client = boto3.client("s3", region_name=BEDROCK_REGION)
-    response = client.list_objects_v2(Bucket=bucket, Prefix=prefix)
+    bucket = client.bucket(bucket)
+objects = list(bucket.list_blobs(prefix=prefix))
 
     if "Contents" not in response:
         return

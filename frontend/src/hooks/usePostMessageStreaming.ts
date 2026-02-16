@@ -1,4 +1,4 @@
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { getAuth } from 'firebase/auth';
 import { PostMessageRequest } from '../@types/conversation';
 import { create } from 'zustand';
 import i18next from 'i18next';
@@ -6,7 +6,7 @@ import { AgentEvent } from '../features/agent/xstates/agentThink';
 import { PostStreamingStatus } from '../constants';
 import { ReasoningEvent } from '../features/reasoning/xstates/reasoningState';
 
-const WS_ENDPOINT: string = import.meta.env.VITE_APP_WS_ENDPOINT;
+const WS_ENDPOINT: string = import.meta.env.VITE_APP_GCP_WS_ENDPOINT || 'wss://<region>-<project-id>.cloudfunctions.net/<function-name>';
 const CHUNK_SIZE = 32 * 1024; //32KB
 
 const usePostMessageStreaming = create<{
@@ -22,7 +22,9 @@ const usePostMessageStreaming = create<{
   return {
     errorDetail: null,
     post: async ({ input, dispatch, thinkingDispatch, reasoningDispatch }) => {
-      const token = (await fetchAuthSession()).tokens?.idToken?.toString();
+      const auth = getAuth();
+      const user = auth.currentUser;
+      const token = user ? await user.getIdToken() : null;
       const payloadString = JSON.stringify({
         ...input,
         token,

@@ -1,8 +1,8 @@
 import { Construct } from "constructs";
-import { IAspect, Annotations } from "aws-cdk-lib";
+import { IAspect, Annotations } from "@google-cloud/cdk";
 import * as logs from "aws-cdk-lib/aws-logs";
-import { DockerImageFunction } from "aws-cdk-lib/aws-lambda";
-import { PythonFunction } from "@aws-cdk/aws-lambda-python-alpha";
+import { CloudFunction } from "@google-cloud/cdk/lib/cloud-functions";
+import { CloudFunction } from "@google-cloud/cdk/lib/python-function";
 
 export class LogRetentionChecker implements IAspect {
   public visit(node: Construct): void {
@@ -21,7 +21,7 @@ export class LogRetentionChecker implements IAspect {
       if (node._logRetention === undefined) {
         Annotations.of(node).addWarning(warningMessage);
       }
-    } else if (node instanceof logs.CfnLogGroup) {
+    } else if (node instanceof logs.CfnLogBucket) {
       if (node.retentionInDays === undefined) {
         Annotations.of(node).addWarning(warningMessage);
       }

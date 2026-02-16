@@ -3,7 +3,7 @@ import logging
 import os
 from typing import List, TypedDict
 
-import boto3
+# GCP equivalent not available; requires Vertex AI Guardrails or custom implementation
 from app.repositories.common import decompose_sk
 from app.repositories.custom_bot import update_guardrails_params
 from app.routes.schemas.bot import type_sync_status
@@ -16,7 +16,7 @@ logger.setLevel(logging.INFO)
 class Items(TypedDict):
     KnowledgeBaseId: str
     DataSourceId: str
-    GuardrailArn: str
+    GuardrailName: str
     GuardrailVersion: str
     PK: str
     SK: str

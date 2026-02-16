@@ -1,10 +1,10 @@
 import os
 from datetime import datetime, timedelta
 
-import boto3
+from google.cloud import storage, bigquery
 
-TABLE_ARN = os.environ["TABLE_ARN"]
-BUCKET_NAME = os.environ["BUCKET_NAME"]
+TABLE_URI = os.environ.get("TABLE_URI", "bq://project.dataset.table")
+BUCKET_URI = os.environ.get("BUCKET_URI", "gs://bucket-name/path")
 
 client = boto3.client("dynamodb")
 
@@ -28,7 +28,7 @@ def handler(event, context):
     print(f"current_hour: {current_hour}")
     print(f"s3_prefix: {s3_prefix}")
 
-    response = client.export_table_to_point_in_time(
+    response = client.# Use BigQuery export to Cloud Storage or Cloud Storage client for DynamoDB-like export(
         TableArn=TABLE_ARN,
         # ClientToken="string",
         S3Bucket=BUCKET_NAME,

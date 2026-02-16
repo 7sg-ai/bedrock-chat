@@ -6,9 +6,9 @@ import {
   HttpMethods,
   ObjectOwnership,
 } from "aws-cdk-lib/aws-s3";
-import { Distribution } from "aws-cdk-lib/aws-cloudfront";
+import { CloudLoadBalancer } from '@google-cloud/load-balancing';
 import { Construct } from "constructs";
-import { Auth } from "./constructs/auth";
+import { FirebaseAuth } from "./constructs/firebase-auth";
 import { Api } from "./constructs/api";
 import { Database } from "./constructs/database";
 import { Frontend } from "./constructs/frontend";
@@ -32,7 +32,7 @@ export interface BedrockChatStackProps extends StackProps {
   readonly envPrefix: string;
   readonly bedrockRegion: string;
   readonly webAclId: string;
-  readonly identityProviders: TIdentityProvider[];
+  readonly identityProviders: GcpIdentityProvider[];
   readonly userPoolDomainPrefix: string;
   readonly publishedApiAllowedIpV4AddressRanges: string[];
   readonly publishedApiAllowedIpV6AddressRanges: string[];
@@ -65,7 +65,7 @@ export class BedrockChatStack extends cdk.Stack {
 
     const accessLogBucket = new Bucket(this, "AccessLogBucket", {
       encryption: BucketEncryption.S3_MANAGED,
-      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      blockPublicAccess: publicAccessPrevention: 'enforced',
       enforceSSL: true,
       removalPolicy: RemovalPolicy.DESTROY,
       objectOwnership: ObjectOwnership.OBJECT_WRITER,
@@ -301,7 +301,7 @@ export class BedrockChatStack extends cdk.Stack {
 
     // Outputs for API publication
     new CfnOutput(this, "PublishedApiWebAclArn", {
-      value: webAclForPublishedApi.webAclArn,
+      value: webAclForPublishedApi.cloudArmorPolicyName,
       exportName: `${props.envPrefix}${sepHyphen}PublishedApiWebAclArn`,
     });
     new CfnOutput(this, "ConversationTableNameV3", {

@@ -77,7 +77,7 @@ export function generatePhysicalName(
   }
 
   const {
-    maxLength = 256,
+    maxLength = 63 // GCP resource name limit (e.g., for GKE, Cloud Storage),
     lower = false,
     separator = "",
     destroyCreate = undefined,
@@ -114,7 +114,8 @@ export function generatePhysicalName(
   }
 
   // First, get a unique name from CDK that includes stack information
-  const cdkUniqueName = cdk.Names.uniqueId(scope);
+  const cdkUniqueName = // GCP equivalent: Use GCP naming conventions (e.g., lowercase, hyphens, max 63 chars)
+// Replace CDK's `Names.uniqueId` with GCP-compliant naming (e.g., `generateGcpPhysicalName`)(scope);
 
   // Create a unique hash using CDK's unique name and the full prefix
   // This ensures different resources get different hashes even with similar prefixes

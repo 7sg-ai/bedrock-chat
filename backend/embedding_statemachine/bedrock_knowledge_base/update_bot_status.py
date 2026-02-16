@@ -3,7 +3,7 @@ import logging
 import os
 from typing import Literal
 
-import boto3
+from google.cloud import firestore
 from app.repositories.common import compose_sk, decompose_sk, get_bot_table_client
 from app.routes.schemas.bot import type_sync_status
 from reretry import retry
@@ -11,7 +11,8 @@ from reretry import retry
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
-dynamodb = boto3.resource("dynamodb")
+GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID")
+GCP_REGION = os.environ.get("GCP_REGION", "us-central1")
 
 RETRIES_TO_UPDATE_SYNC_STATUS = 4
 RETRY_DELAY_TO_UPDATE_SYNC_STATUS = 2
@@ -26,15 +27,13 @@ def update_sync_status(
     last_exec_id: str,
 ):
     table = get_bot_table_client()
-    table.update_item(
-        Key={"PK": user_id, "SK": compose_sk(bot_id, "bot")},
-        UpdateExpression="SET SyncStatus = :sync_status, SyncStatusReason = :sync_status_reason, LastExecId = :last_exec_id",
-        ExpressionAttributeValues={
-            ":sync_status": sync_status,
-            ":sync_status_reason": sync_status_reason,
-            ":last_exec_id": last_exec_id,
-        },
-    )
+    db = firestore.Client()
+    doc_ref = db.collection('bots').document(f"{user_id}#{compose_sk(bot_id, 'bot')}")
+    doc_ref.update({
+        'SyncStatus': sync_status,
+        'SyncStatusReason': sync_status_reason,
+        'LastExecId': last_exec_id
+    })
 
 
 def extract_from_cause(cause_str: str) -> tuple:

@@ -1,12 +1,6 @@
-import { CfnOutput, RemovalPolicy, Stack } from "aws-cdk-lib";
-import {
-  AttributeType,
-  BillingMode,
-  Table,
-  TableEncryption,
-  StreamViewType,
-} from "aws-cdk-lib/aws-dynamodb";
-import { AccountPrincipal, Role } from "aws-cdk-lib/aws-iam";
+import { Stack } from 'cdk-lib';
+import { Dataset, Table as DatastoreTable, Key, Entity } from '@google-cloud/datastore';
+import { Role, IAM } from '@google-cloud/iam';
 import { Construct } from "constructs";
 
 export interface DatabaseProps {
@@ -23,25 +17,28 @@ export class Database extends Construct {
     super(scope, id);
 
     // Conversation Table
-    const conversationTable = new Table(this, "ConversationTableV3", {
+    const conversationTable = new DatastoreTable(this, 'ConversationTableV3', {
       // PK: UserId
       partitionKey: { name: "PK", type: AttributeType.STRING },
       // SK: ConversationId
       sortKey: { name: "SK", type: AttributeType.STRING },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.DESTROY,
-      stream: StreamViewType.NEW_IMAGE,
-      pointInTimeRecovery: props?.pointInTimeRecovery,
-      encryption: TableEncryption.AWS_MANAGED,
+      // GCP equivalent: Firestore change streams via Cloud Functions or Pub/Sub
+// Requires enabling Firestore in Datastore mode and setting up triggers
+      // GCP Firestore in Datastore mode provides automatic backups
+// Enable via Firestore settings or use Cloud Datastore export/import
+      encryption: { kmsKey: 'projects/PROJECT_ID/locations/LOCATION/keyRings/KEYRING/cryptoKeys/KEY' },
     });
-    conversationTable.addGlobalSecondaryIndex({
+    // GCP requires index.yaml or managed index config for composite queries
+// Define in index.yaml or via Firestore indexes API
       // Used to fetch conversation or bot by id
       indexName: "SKIndex",
       partitionKey: { name: "SK", type: AttributeType.STRING },
     });
 
     // Bot Table
-    const botTable = new Table(this, "BotTableV3", {
+    const botTable = new DatastoreTable(this, 'BotTableV3', {
       // PK: UserId
       partitionKey: { name: "PK", type: AttributeType.STRING },
       // SK: ItemType
@@ -80,20 +77,21 @@ export class Database extends Construct {
       partitionKey: { name: "ItemType", type: AttributeType.STRING },
     });
 
-    const tableAccessRole = new Role(this, "TableAccessRole", {
-      assumedBy: new AccountPrincipal(Stack.of(this).account),
+    const tableAccessServiceAccount = new iam.ServiceAccount(this, 'TableAccessServiceAccount', {
+      accountId: 'table-access-sa',
     });
-    conversationTable.grantReadWriteData(tableAccessRole);
-    botTable.grantReadWriteData(tableAccessRole);
+    conversationTable.addIAMPolicyBinding('roles/datastore.user', tableAccessServiceAccount);
+    botTable.addIAMPolicyBinding('roles/datastore.user', tableAccessServiceAccount);
 
     // Websocket session table.
     // This table is used to concatenate user input exceeding 32KB which is the limit of API Gateway.
-    const websocketSessionTable = new Table(this, "WebsocketSessionTable", {
+    const websocketSessionTable = new DatastoreTable(this, 'WebsocketSessionTable', {
       partitionKey: { name: "ConnectionId", type: AttributeType.STRING },
       sortKey: { name: "MessagePartId", type: AttributeType.NUMBER },
       billingMode: BillingMode.PAY_PER_REQUEST,
       removalPolicy: RemovalPolicy.DESTROY,
-      timeToLiveAttribute: "expire",
+      // GCP Firestore in Datastore mode supports TTL via __ttl__ property
+// Set entity property 'expire' to Unix timestamp for expiration
     });
 
     this.conversationTable = conversationTable;

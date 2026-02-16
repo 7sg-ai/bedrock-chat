@@ -1,3 +1,4 @@
+```javascript
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -17,9 +18,9 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {
-        name: 'Bedrock Chat',
-        short_name: 'Bedrock Chat',
-        description: 'AWS-native chatbot using Bedrock',
+        name: 'Bedrock Chat (GCP)',
+        short_name: 'Bedrock Chat (GCP)',
+        description: 'GCP-native chatbot using Vertex AI',
         start_url: '/index.html',
         display: 'standalone',
         theme_color: '#232F3E',
@@ -77,3 +78,4 @@ export default defineConfig({
   ],
   server: { host: true },
 });
+```

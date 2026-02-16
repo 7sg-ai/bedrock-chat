@@ -3,14 +3,14 @@ import sys
 
 from ulid import ULID
 
-os.environ["BEDROCK_REGION"] = "us-west-2"
-os.environ["ENABLE_BEDROCK_CROSS_REGION_INFERENCE"] = "true"
+os.environ["VERTEX_AI_LOCATION"] = "us-west-2"
+os.environ["VERTEX_AI_ENABLE_MULTI_REGION"] = "true"
 
 sys.path.insert(0, ".")
 import unittest
 from pprint import pprint
 
-import boto3
+from google.cloud import aiplatform
 from app.agents.tools.agent_tool import ToolRunResult
 from app.prompt import build_rag_prompt
 from app.repositories.conversation import (

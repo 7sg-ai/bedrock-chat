@@ -1,7 +1,7 @@
 import logging
 import os
 
-import boto3
+from google.cloud import firestore, storage
 from app.user import UserGroup, UserWithoutGroups
 from botocore.exceptions import ClientError
 from reretry import retry
@@ -9,7 +9,7 @@ from reretry import retry
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
 
-USER_POOL_ID = os.environ.get("USER_POOL_ID")
+PROJECT_ID = os.environ.get("GCP_PROJECT_ID")
 
 client = boto3.client("cognito-idp")
 
@@ -22,7 +22,7 @@ class TooManyRequestsError(Exception):
 def find_users_by_email_prefix(prefix: str, limit: int = 10) -> list[UserWithoutGroups]:
     try:
         logger.debug(f"Searching users with email prefix: {prefix}")
-        response = client.list_users(
+        response = auth.list_users().iterate_all()
             UserPoolId=USER_POOL_ID, Filter=f'email ^= "{prefix.lower()}"', Limit=limit
         )
         logger.debug(f"Found {len(response['Users'])} users")
@@ -58,7 +58,7 @@ def find_group_by_name_prefix(prefix: str) -> list[UserGroup]:
             if next_token:
                 params["NextToken"] = next_token
 
-            response = client.list_groups(**params)
+            response = firestore.Client().collection('groups').where('name', '>=', prefix).stream()
             groups.extend(response.get("Groups", []))
 
             next_token = response.get("NextToken")
@@ -95,7 +95,7 @@ def find_group_by_name_prefix(prefix: str) -> list[UserGroup]:
 def find_user_by_id(id: str) -> UserWithoutGroups | None:
     try:
         logger.debug(f"get user with id: {id}")
-        response = client.admin_get_user(UserPoolId=USER_POOL_ID, Username=id)
+        response = auth.get_user_by_email(id)
         logger.debug(response)
 
         converted_user = UserWithoutGroups.from_cognito_idp_response(response)

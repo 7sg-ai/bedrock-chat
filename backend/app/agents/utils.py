@@ -2,7 +2,7 @@ from typing import Dict
 
 from app.agents.tools.agent_tool import AgentTool
 from app.agents.tools.internet_search import internet_search_tool
-from app.agents.tools.bedrock_agent import bedrock_agent_tool, BedrockAgent
+from app.agents.tools.vertex_ai_agent import vertex_ai_agent_tool, VertexAIAgent
 from app.agents.tools.knowledge import create_knowledge_tool
 from app.repositories.models.custom_bot import BotModel
 import logging
@@ -51,15 +51,15 @@ def get_tools(bot: BotModel | None) -> Dict[str, AgentTool]:
             Additionally, we ensure that the latest description is retrieved each time tool use is employed because the Description of an existing Bedrock Agent may be rewritten at any time.
             """
             if (
-                tool_config.name == "bedrock_agent"
-                and tool_config.tool_type == "bedrock_agent"
-                and tool_config.bedrockAgentConfig
+                tool_config.name == "vertex_ai_agent"
+                and tool_config.tool_type == "vertex_ai_agent"
+                and tool_config.vertexAiAgentConfig
                 and tool_config.bedrockAgentConfig.agent_id
             ):
                 try:
-                    agent = BedrockAgent()
+                    agent = VertexAIAgent()
                     description = agent.get_agent_description(
-                        tool_config.bedrockAgentConfig.agent_id
+                        tool_config.vertexAiAgentConfig.agent_id
                     )
                     tools["bedrock_agent"].description = description
                     logger.info(

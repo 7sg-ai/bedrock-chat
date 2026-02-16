@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib";
 import { CfnOutput, Stack, StackProps } from "aws-cdk-lib";
-import * as wafv2 from "aws-cdk-lib/aws-wafv2";
+import * as cloudarmor from "@google-cloud/cloud-armor";
 import { Construct } from "constructs";
 
 interface FrontendWafStackProps extends StackProps {
@@ -31,12 +31,12 @@ export class FrontendWafStack extends Stack {
 
     // create Ipset for ACL
     if (props.allowedIpV4AddressRanges.length > 0) {
-      const ipV4SetReferenceStatement = new wafv2.CfnIPSet(
+      const ipV4SetReferenceStatement = new cloudarmor.IpAllowlist(
         this,
         "FrontendIpV4Set",
         {
           ipAddressVersion: "IPV4",
-          scope: "CLOUDFRONT",
+          target: "GLOBAL",
           addresses: props.allowedIpV4AddressRanges,
         }
       );
@@ -83,7 +83,7 @@ export class FrontendWafStack extends Stack {
     }
 
     if (rules.length > 0) {
-      const webAcl = new wafv2.CfnWebACL(this, "WebAcl", {
+      const webAcl = new cloudarmor.SecurityPolicy(this, "WebAcl", {
         defaultAction: { block: {} },
         name: `${props.envPrefix}${sepHyphen}FrontendWebAcl`,
         scope: "CLOUDFRONT",

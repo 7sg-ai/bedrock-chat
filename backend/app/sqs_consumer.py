@@ -5,12 +5,11 @@ from app.usecases.chat import chat, chat_output_from_message
 from app.user import User
 
 
-def handler(event, context):
+def handler(event, context=None):
     """SQS consumer.
     This is used for async invocation for published api.
     """
-    for record in event["Records"]:
-        message_body = json.loads(record["body"])
+    message_body = json.loads(event['data'].decode('utf-8')) if isinstance(event.get('data'), bytes) else json.loads(event['data'])
         chat_input = ChatInput(**message_body)
 
         assert chat_input.bot_id is not None, "bot_id is required for published api"

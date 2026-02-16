@@ -5,7 +5,7 @@ import os
 import re
 import sys
 
-import boto3
+from google.cloud import aiplatform
 from botocore.config import Config
 from reretry import retry
 
@@ -34,7 +34,7 @@ LANGUAGES = [
 def check_env_vars():
     """Check if required environment variables are set. Exit immediately if any are missing."""
     missing = []
-    for key in ("AWS_REGION", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
+    for key in ("GCP_REGION", "GOOGLE_CLOUD_PROJECT", "GOOGLE_APPLICATION_CREDENTIALS"):
         if not os.environ.get(key):
             missing.append(key)
     if missing:
@@ -46,12 +46,10 @@ def get_model_id(model: str) -> str:
     """
     Return the cross-region inference model ID for the specified model.
     """
-    REGION_PREFIX = "us"
-    base_model_ids = {
-        "haiku-3.5": "anthropic.claude-3-5-haiku-20241022-v1:0",
-    }
+    GCP_REGION = os.environ.get("GCP_REGION", "us-central1")
+    BASE_MODEL_ID = "claude-3-5-haiku@20241022"  # Vertex AI model identifier
     region = os.environ.get("AWS_REGION", "")
-    if region not in {"us-east-1", "us-west-2"}:
+    if region not in {"us-central1", "europe-west1", "asia-east1"}:
         logger.warning("Region %s is not supported; defaulting to us-east-1", region)
         region = "us-east-1"
 
@@ -113,14 +111,12 @@ def translate_text(text: str, target_lang: str) -> str:
 
         user_message = {"role": "user", "content": [{"text": section}]}
 
-        payload = {
-            "modelId": model_id,
-            "inferenceConfig": {
-                "maxTokens": 4096,
-                "temperature": 0.7,
-                "topP": 0.95,
-            },
-            "system": [system_prompt],
+        instances = [
+                {
+                    "system": system_prompt["text"],
+                    "prompt": section
+                }
+            ]
             "messages": [user_message],
             "additionalModelRequestFields": {},
         }

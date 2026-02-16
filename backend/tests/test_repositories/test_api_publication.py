@@ -4,7 +4,7 @@ from pprint import pprint
 
 sys.path.append(".")
 
-from app.repositories.api_publication import (
+from app.repositories.gcp_api_publication import (
     create_api_key,
     delete_api_key,
     find_api_key_by_id,
@@ -13,7 +13,7 @@ from app.repositories.api_publication import (
 )
 
 # Edit before running (Need to create a api stack. To do so, run codebuild project).
-usage_plan_id = "jukuef"
+api_product_id = "jukuef"
 bot_id = "01HRA01CB4H6GQPAG78YG49CQ4"
 
 
@@ -42,7 +42,7 @@ class TestApiGateway(unittest.TestCase):
 
 
 class TestCloudformation(unittest.TestCase):
-    def test_find_stack_by_bot_id(self):
+    def test_find_deployment_by_bot_id(self):
         stack = find_stack_by_bot_id(bot_id)
         pprint(stack)
         self.assertTrue(stack is not None)

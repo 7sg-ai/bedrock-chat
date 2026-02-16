@@ -2,7 +2,7 @@ import json
 import os
 from time import sleep
 
-import boto3
+from google.cloud import pubsub_v1
 from app.routes.schemas.conversation import ChatInput, Conversation, MessageInput
 from app.routes.schemas.published_api import (
     ChatInputWithoutBotId,
@@ -17,7 +17,8 @@ from ulid import ULID
 router = APIRouter(tags=["published_api"])
 
 sqs_client = boto3.client("sqs")
-QUEUE_URL = os.environ.get("QUEUE_URL", "")
+PUBSUB_TOPIC_ID = os.environ.get("PUBSUB_TOPIC_ID", "")
+GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
 
 
 @router.get("/health")
@@ -61,9 +62,9 @@ def post_message(request: Request, message_input: ChatInputWithoutBotId):
     )
 
     try:
-        _ = sqs_client.send_message(
-            QueueUrl=QUEUE_URL, MessageBody=chat_input.model_dump_json()
-        )
+        _ = publisher = pubsub_v1.PublisherClient()
+        topic_path = publisher.topic_path(os.environ.get('GCP_PROJECT_ID', ''), os.environ.get('PUBSUB_TOPIC_ID', ''))
+        publisher.publish(topic_path, data=chat_input.model_dump_json().encode('utf-8'))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

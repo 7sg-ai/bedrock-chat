@@ -11,15 +11,15 @@ type_kb_chunking_strategy = Literal[
     "semantic",
     "none",
 ]
-type_kb_embeddings_model = Literal["titan_v2", "cohere_multilingual_v3"]
+type_kb_embeddings_model = Literal["textembedding-gecko@003", "textembedding-gecko@002"]
 type_kb_search_type = Literal["hybrid", "semantic"]
 type_kb_parsing_model = Literal[
-    "anthropic.claude-3-5-sonnet-v1",
-    "anthropic.claude-3-haiku-v1",
-    "anthropic.claude-3-sonnet-v1",
+    "claude-3-5-sonnet@20240620",
+    "claude-3-haiku@20240307",
+    "claude-3-sonnet@20240229",
     "disabled",
 ]
-type_kb_web_crawling_scope = Literal["DEFAULT", "HOST_ONLY", "SUBDOMAINS"]
+type_kb_web_crawling_scope = Literal["DEFAULT_SCOPE", "HOST_SCOPE", "SUBDOMAIN_SCOPE"]
 
 # OpenSearch Serverless Analyzer
 # Ref: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-genref.html
@@ -47,8 +47,8 @@ class AnalyzerParams(BaseSchema):
     token_filters: list[type_os_token_filter]
 
 
-class OpenSearchParams(BaseSchema):
-    analyzer: AnalyzerParams | None
+class VectorSearchParams(BaseSchema):
+    index_id: str  # Vertex AI Vector Search index ID
 
 
 class DefaultParams(BaseSchema):
@@ -57,8 +57,8 @@ class DefaultParams(BaseSchema):
 
 class FixedSizeParams(BaseSchema):
     chunking_strategy: type_kb_chunking_strategy = "fixed_size"
-    max_tokens: int | None = None
-    overlap_percentage: int | None = None
+    max_chunk_size_tokens: int | None = None
+    chunk_overlap_tokens: int | None = None
 
 
 class HierarchicalParams(BaseSchema):
@@ -84,9 +84,9 @@ class WebCrawlingFilters(BaseSchema):
     include_patterns: list[str] = Field(default_factory=list)
 
 
-class BedrockKnowledgeBaseInput(BaseSchema):
+class VertexAIKnowledgeBaseInput(BaseSchema):
     embeddings_model: type_kb_embeddings_model
-    open_search: OpenSearchParams
+    vector_search: VectorSearchParams
     chunking_configuration: (
         DefaultParams
         | FixedSizeParams
@@ -95,8 +95,8 @@ class BedrockKnowledgeBaseInput(BaseSchema):
         | NoneParams
     )
     search_params: SearchParams
-    knowledge_base_id: str | None = None
-    exist_knowledge_base_id: str | None = None
+    knowledge_base_resource_name: str | None = None
+    exist_knowledge_base_resource_name: str | None = None
     parsing_model: type_kb_parsing_model = "disabled"
     web_crawling_scope: type_kb_web_crawling_scope = "DEFAULT"
     web_crawling_filters: WebCrawlingFilters = WebCrawlingFilters(
@@ -104,9 +104,9 @@ class BedrockKnowledgeBaseInput(BaseSchema):
     )
 
 
-class BedrockKnowledgeBaseOutput(BaseSchema):
+class VertexAIKnowledgeBaseOutput(BaseSchema):
     embeddings_model: type_kb_embeddings_model
-    open_search: OpenSearchParams
+    vector_search: VectorSearchParams
     chunking_configuration: (
         DefaultParams
         | FixedSizeParams
@@ -116,9 +116,9 @@ class BedrockKnowledgeBaseOutput(BaseSchema):
         | None
     )
     search_params: SearchParams
-    knowledge_base_id: str | None = None
-    exist_knowledge_base_id: str | None = None
-    data_source_ids: list[str] | None = None
+    knowledge_base_resource_name: str | None = None
+    exist_knowledge_base_resource_name: str | None = None
+    data_source_resource_names: list[str] | None = None
     parsing_model: type_kb_parsing_model = "disabled"
     web_crawling_scope: type_kb_web_crawling_scope = "DEFAULT"
     web_crawling_filters: WebCrawlingFilters = WebCrawlingFilters(

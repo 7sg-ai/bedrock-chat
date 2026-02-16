@@ -1,18 +1,18 @@
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { getAuth, getIdToken } from 'firebase/auth';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import useSWR, { SWRConfiguration } from 'swr';
 // import useAlertSnackbar from "./useAlertSnackbar";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_APP_API_ENDPOINT,
+  baseURL: import.meta.env.VITE_GCP_API_ENDPOINT || import.meta.env.VITE_APP_API_ENDPOINT,
 });
 
 // // HTTP Request Preprocessing
 api.interceptors.request.use(async (config) => {
   // If Authenticated, append ID Token to Request Header
-  const idToken = (await fetchAuthSession()).tokens?.idToken;
+  const auth = getAuth(); const idToken = await getIdToken(auth.currentUser);
   if (idToken) {
-    config.headers['Authorization'] = 'Bearer ' + idToken.toString();
+    config.headers['Authorization'] = 'Bearer ' + idToken.toString(); // GCP-compatible; ensure backend validates Google-issued tokens
   }
   config.headers['Content-Type'] = 'application/json';
 

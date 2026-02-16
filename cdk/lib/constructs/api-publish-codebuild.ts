@@ -1,9 +1,9 @@
 import { Construct } from "constructs";
 import { RemovalPolicy } from "aws-cdk-lib";
-import * as codebuild from "aws-cdk-lib/aws-codebuild";
-import * as s3 from "aws-cdk-lib/aws-s3";
-import * as iam from "aws-cdk-lib/aws-iam";
-import * as logs from "aws-cdk-lib/aws-logs";
+import * as cloudbuild from "@cdk-cloud-build/cloudbuild";
+import * as storage from "@cdk-cloud-build/storage";
+import * as iam from "@cdk-cloud-build/iam";
+import * as logging from "@cdk-cloud-build/logging";
 import { NagSuppressions } from "cdk-nag";
 
 export interface ApiPublishCodebuildProps {
@@ -19,18 +19,18 @@ export class ApiPublishCodebuild extends Construct {
     super(scope, id);
     const sourceBucket = props.sourceBucket;
 
-    const logGroup = new logs.LogGroup(this, "LogGroup", {
-      retention: logs.RetentionDays.THREE_MONTHS,
-      removalPolicy: RemovalPolicy.DESTROY,
-    });
-    const project = new codebuild.Project(this, "Project", {
-      source: codebuild.Source.s3({
-        bucket: sourceBucket,
-        path: "",
+    const logGroup = const logSettings = {
+        logName: "cloud-builds",
+        retention: 90,
+      };
+    const project = new cloudbuild.Build(this, "Build", {
+      source: cloudbuild.Source.cloudStorage({
+        bucket: sourceBucket.name,
+        object: "",
       }),
-      environment: {
-        buildImage: codebuild.LinuxBuildImage.STANDARD_7_0,
-        privileged: true,
+      options: {
+        machineType: "E2_HIGHCPU_8",
+        logging: "CLOUD_LOGGING_ONLY",
       },
       environmentVariables: {
         ENV_NAME: { value: props.envName },
@@ -57,22 +57,19 @@ export class ApiPublishCodebuild extends Construct {
           },
         },
       }),
-      logging: {
-        cloudWatch: {
-          enabled: true,
-          logGroup,
-        },
-      },
+      logsPolicy: cloudbuild.LogsPolicy.CLOUD_LOGGING_ONLY,
     });
-    sourceBucket.grantRead(project.role!);
+    sourceBucket.addIAMPolicyBinding({
+        member: "serviceAccount:${project.serviceAccountEmail}",
+        role: "roles/storage.objectViewer",
+      })
 
     // Allow `cdk deploy`
-    project.role!.addToPrincipalPolicy(
-      new iam.PolicyStatement({
-        actions: ["sts:AssumeRole"],
-        resources: ["arn:aws:iam::*:role/cdk-*"],
-      })
-    );
+    const serviceAccount = project.serviceAccount;
+      serviceAccount.addIAMPolicyBinding({
+        role: "roles/iam.serviceAccountUser",
+        member: "serviceAccount:${project.serviceAccountEmail}",
+      });
 
     NagSuppressions.addResourceSuppressions(project, [
       {

@@ -15,7 +15,7 @@ from app.repositories.bot_store import (
 )
 from app.repositories.models.custom_bot import BotMeta
 from app.user import User
-from opensearchpy import NotFoundError, OpenSearch
+from google.cloud import discoveryengine_v1beta as discoveryengine
 from tests.test_repositories.utils.bot_factory import (
     create_test_partial_shared_bot,
     create_test_pinned_public_bot,
@@ -31,7 +31,7 @@ class TestFindBotsWithOpenSearch(unittest.TestCase):
         cls.logger = logging.getLogger("app")
         cls.logger.setLevel(logging.DEBUG)
 
-        cls.client = get_opensearch_client()
+        cls.client = get_gcp_search_client()
         cls.index_name = "bot-test"  # Index name for testing
 
         cls.test_user1 = User(

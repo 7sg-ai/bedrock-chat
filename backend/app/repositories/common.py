@@ -2,16 +2,18 @@ import json
 import os
 from typing import Literal
 
-import boto3
+from google.cloud import storage, secretmanager, datamigration_v1
+from google.auth import default
 from opensearchpy import OpenSearch, RequestsHttpConnection
-from requests_aws4auth import AWS4Auth
+from google.auth.transport.requests import AuthorizedSession
 
-DDB_ENDPOINT_URL = os.environ.get("DDB_ENDPOINT_URL")
+DATASTORE_EMULATOR_HOST = os.environ.get("DATASTORE_EMULATOR_HOST")
 CONVERSATION_TABLE_NAME = os.environ.get("CONVERSATION_TABLE_NAME", "")
 BOT_TABLE_NAME = os.environ.get("BOT_TABLE_NAME", "")
-ACCOUNT = os.environ.get("ACCOUNT", "")
-REGION = os.environ.get("REGION", "ap-northeast-1")
-TABLE_ACCESS_ROLE_ARN = os.environ.get("TABLE_ACCESS_ROLE_ARN", "")
+GCP_PROJECT_NUMBER = os.environ.get("GCP_PROJECT_NUMBER", "")
+GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
+GCP_REGION = os.environ.get("GCP_REGION", "us-central1")
+SERVICE_ACCOUNT_EMAIL = os.environ.get("SERVICE_ACCOUNT_EMAIL", "")
 
 OPENSEARCH_DOMAIN_ENDPOINT = os.environ.get(
     "OPENSEARCH_DOMAIN_ENDPOINT",

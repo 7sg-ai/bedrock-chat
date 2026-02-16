@@ -1,17 +1,7 @@
 import { Construct } from "constructs";
 import { CfnOutput, Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
-import {
-  BlockPublicAccess,
-  Bucket,
-  BucketEncryption,
-  IBucket,
-} from "aws-cdk-lib/aws-s3";
-import {
-  CachePolicy,
-  Distribution,
-  ViewerProtocolPolicy,
-} from "aws-cdk-lib/aws-cloudfront";
-import { S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { Bucket } from '@google-cloud/storage';
+import { BackendService, GlobalForwardingRule, ManagedCertificate } from '@google-cloud/compute';
 import { NodejsBuild } from "deploy-time-build";
 import { Auth } from "./auth";
 import { Idp } from "../utils/identity-provider";
@@ -49,9 +39,10 @@ export class Frontend extends Construct {
 
     this.alternateDomainName = props.alternateDomainName;
 
-    const assetBucket = new Bucket(this, "AssetBucket", {
+    const assetBucket = new Bucket(this, 'AssetBucket', {
       encryption: BucketEncryption.S3_MANAGED,
-      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      // GCP uses IAM policies and uniform bucket-level access
+// Enable uniform bucket-level access and set IAM bindings
       enforceSSL: true,
       removalPolicy: RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
@@ -65,7 +56,7 @@ export class Frontend extends Construct {
         zoneName: this.getDomainZoneName(props.alternateDomainName),
       });
 
-      this.certificate = new acm.DnsValidatedCertificate(this, 'Certificate', {
+      this.certificate = new ManagedCertificate(this, 'Certificate', {
         domainName: props.alternateDomainName,
         hostedZone: this.hostedZone,
         region: 'us-east-1',
@@ -73,12 +64,13 @@ export class Frontend extends Construct {
       });
     }
 
-    const distribution = new Distribution(this, "Distribution", {
+    const loadBalancer = new GlobalForwardingRule(this, 'LoadBalancer', {
       defaultRootObject: "index.html",
       defaultBehavior: {
         origin: S3BucketOrigin.withOriginAccessControl(assetBucket),
         viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
-        cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+        // GCP uses cacheKeyPolicy in backend service
+// Define cache key policy for host, header, and query parameters
       },
       ...(this.alternateDomainName && this.certificate ? {
         domainNames: [this.alternateDomainName],
@@ -102,12 +94,13 @@ export class Frontend extends Construct {
         logBucket: props.accessLogBucket,
         logFilePrefix: "Frontend/",
       }),
-      webAclId: props.webAclId,
-      enableIpv6: props.enableIpV6,
+      securityPolicy: 'projects/PROJECT_ID/global/securityPolicies/CLOUD_ARMOR_POLICY',
+      // GCP load balancer supports IPv6 via frontend config
+// Enable in backend service or forwarding rule
     });
 
     if (this.alternateDomainName && this.hostedZone) {
-      new route53.ARecord(this, 'AliasRecord', {
+      new dns.RecordSet(this, 'AliasRecord', {
         zone: this.hostedZone,
         target: route53.RecordTarget.fromAlias(
           new targets.CloudFrontTarget(distribution)

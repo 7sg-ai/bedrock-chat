@@ -1,7 +1,8 @@
-import { unmarshall } from "@aws-sdk/util-dynamodb";
-import {
-  BedrockFoundationModel,
-} from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/bedrock";
+// GCP equivalent: Use Vertex AI and Google Cloud SDKs
+// Replace AWS DynamoDB unmarshalling with GCP equivalent (e.g., Firestore or BigQuery JSON handling)
+// Note: GCP does not have direct equivalents for Bedrock models; use Vertex AI foundation models
+import { unmarshall } from "@aws-sdk/util-dynamodb"; // Keep temporarily for migration compatibility
+// TODO: Replace with GCP-compatible data processing (e.g., @google-cloud/firestore or custom)
 import {
   HierarchicalChunkingProps,
   ChunkingStrategy,
@@ -33,7 +34,9 @@ export const getEmbeddingModel = (
 ): BedrockFoundationModel => {
   switch (embeddingsModel) {
     case "titan_v2":
-      return BedrockFoundationModel.TITAN_EMBED_TEXT_V2_1024;
+      return // GCP equivalent: Use Vertex AI embedding model
+// e.g., 'textembedding-gecko@001' or 'text-embedding-004'
+// Replace with: `BedrockFoundationModel` → `VertexAIEmbeddingModel` (custom enum or string literal);
     case "cohere_multilingual_v3":
       return BedrockFoundationModel.COHERE_EMBED_MULTILINGUAL_V3;
     default:
@@ -46,7 +49,9 @@ export const getParsingModel = (
 ): BedrockFoundationModel | undefined => {
   switch (parsingModel) {
     case "anthropic.claude-3-5-sonnet-v1":
-      return BedrockFoundationModel.ANTHROPIC_CLAUDE_3_5_SONNET_V1_0;
+      return // GCP equivalent: Use Vertex AI Gemini models
+// e.g., 'gemini-1.5-pro-001' or 'gemini-1.5-flash-001'
+// Replace with: `VertexAIFoundationModel.GEMINI_1_5_PRO` (custom enum or string literal);
     case "anthropic.claude-3-haiku-v1":
       return BedrockFoundationModel.ANTHROPIC_CLAUDE_HAIKU_V1_0;
     case "disabled":
@@ -100,7 +105,8 @@ export const getChunkingStrategy = (
       return ChunkingStrategy.DEFAULT;
     case "fixed_size":
       if (options?.maxTokens !== undefined && options?.overlapPercentage !== undefined) {
-        return ChunkingStrategy.fixedSize({
+        return // GCP equivalent: Use custom chunking (e.g., LangChain GCP adapter or manual splitting)
+// Example: `ChunkingStrategy.fixedSize(...)` → `CustomChunkingStrategy.fixedSize(...)`({
           maxTokens: options.maxTokens,
           overlapPercentage: options.overlapPercentage
         });

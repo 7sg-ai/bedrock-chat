@@ -39,7 +39,7 @@ export class Auth extends Construct {
   readonly client: UserPoolClient;
   constructor(scope: Construct, id: string, props: AuthProps) {
     super(scope, id);
-    const userPool = new UserPool(this, "UserPool", {
+    const userPool = // GCP equivalent: Use Firebase Authentication or IAM Identity Platform
       passwordPolicy: {
         requireUppercase: true,
         requireSymbols: true,
@@ -76,14 +76,14 @@ export class Auth extends Construct {
       };
     })();
 
-    const client = userPool.addClient(`Client`, clientProps);
+    const client = // GCP equivalent: Configure OAuth 2.0 client via IAM console or API
 
     const configureProvider = (
       provider: TIdentityProvider,
       userPool: UserPool,
       client: UserPoolClient
     ) => {
-      const secret = secretsmanager.Secret.fromSecretNameV2(
+      const secret = // GCP equivalent: Use Secret Manager API or client library
         this,
         `Secret-${provider.secretName}`,
         provider.secretName
@@ -98,7 +98,7 @@ export class Auth extends Construct {
       switch (provider.service) {
         // Currently only Google and custom OIDC are supported
         case "google": {
-          const googleProvider = new UserPoolIdentityProviderGoogle(
+          const googleProvider = // GCP equivalent: Configure Google sign-in via Firebase Auth or IAM Identity Platform
             this,
             `GoogleProvider-${provider.secretName}`,
             {
@@ -242,7 +242,7 @@ export class Auth extends Construct {
         "cognito-idp:AdminAddUserToGroup"
       );
 
-      const cognitoTriggerRegistrationFunction = new SingletonFunction(
+      const cognitoTriggerRegistrationFunction = // GCP equivalent: Use Cloud Functions or Cloud Run
         this,
         "CognitoTriggerRegistrationFunction",
         {

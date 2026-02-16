@@ -3,27 +3,25 @@ from app.routes.schemas.base import BaseSchema
 from app.repositories.models.common import Float
 
 
-class BedrockGuardrailsInput(BaseSchema):
+class VertexAIGuardrailsInput(BaseSchema):
     is_guardrail_enabled: bool
-    hate_threshold: int
-    insults_threshold: int
-    sexual_threshold: int
-    violence_threshold: int
-    misconduct_threshold: int
+    hate_content_threshold: int
+    harassment_threshold: int
+    sexual_content_threshold: int
+    dangerous_content_threshold: int
     grounding_threshold: Float
     relevance_threshold: Float
-    guardrail_arn: str
+    guardrail_resource_name: str  # Format: projects/{project}/locations/{location}/guardrails/{guardrail}
     guardrail_version: str
 
 
-class BedrockGuardrailsOutput(BaseSchema):
+class VertexAIGuardrailsOutput(BaseSchema):
     is_guardrail_enabled: bool
-    hate_threshold: int
-    insults_threshold: int
-    sexual_threshold: int
-    violence_threshold: int
-    misconduct_threshold: int
+    hate_content_threshold: int
+    harassment_threshold: int
+    sexual_content_threshold: int
+    dangerous_content_threshold: int
     grounding_threshold: Float
     relevance_threshold: Float
-    guardrail_arn: str
+    guardrail_resource_name: str
     guardrail_version: str

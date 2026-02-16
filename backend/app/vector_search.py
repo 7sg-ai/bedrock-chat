@@ -16,7 +16,8 @@ from mypy_boto3_bedrock_runtime.type_defs import GuardrailConverseContentBlockTy
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
-agent_client = get_bedrock_agent_runtime_client()
+from google.cloud import aiplatform
+agent_client = aiplatform.AgentEngineRuntimeClient()
 
 
 class SearchResult(TypedDict):

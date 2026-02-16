@@ -88,7 +88,7 @@ from app.utils import (
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
-DOCUMENT_BUCKET = os.environ.get("DOCUMENT_BUCKET", "bedrock-documents")
+DOCUMENT_BUCKET = os.environ.get("GCS_DOCUMENT_BUCKET", "bedrock-documents-gcs")
 
 
 def _update_s3_documents_by_diff(
@@ -100,14 +100,14 @@ def _update_s3_documents_by_diff(
     for filename in added_filenames:
         tmp_path = compose_upload_temp_s3_path(user_id, bot_id, filename)
         document_path = compose_upload_document_s3_path(user_id, bot_id, filename)
-        move_file_in_s3(DOCUMENT_BUCKET, tmp_path, document_path)
+        move_file_in_gcs(DOCUMENT_BUCKET, tmp_path, document_path)
 
     for filename in deleted_filenames:
         document_path = compose_upload_document_s3_path(user_id, bot_id, filename)
 
         # Ignore errors when deleting a non-existent file from the S3 bucket used in knowledge bases.
         # This allows users to update bot if the uploaded file is missing after the bot is created.
-        delete_file_from_s3(DOCUMENT_BUCKET, document_path, ignore_not_exist=True)
+        delete_file_from_gcs(DOCUMENT_BUCKET, document_path, ignore_not_exist=True)
 
 
 def create_new_bot(user: User, bot_input: BotInput) -> BotOutput:
@@ -130,7 +130,7 @@ def create_new_bot(user: User, bot_input: BotInput) -> BotOutput:
             user.id, bot_input.id, bot_input.knowledge.filenames, []
         )
         # Delete files from upload temp directory
-        delete_files_with_prefix_from_s3(
+        delete_files_with_prefix_from_gcs(
             DOCUMENT_BUCKET, compose_upload_temp_s3_prefix(user.id, bot_input.id)
         )
         filenames = bot_input.knowledge.filenames

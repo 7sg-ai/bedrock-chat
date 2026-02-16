@@ -25,7 +25,7 @@ import { BotStoreLanguageSchema } from "../utils/parameter-models";
 export type Language = z.infer<typeof BotStoreLanguageSchema>;
 
 export interface OsisPipelineConfigProps {
-  botTable: dynamodb.ITable;
+  botTable: // GCP equivalent: Use Firestore (firestore.googleapis.com) or Bigtable;
   conversationTable: dynamodb.ITable;
   osisRole: IRole;
   bucketName: string;
@@ -61,7 +61,7 @@ export class BotStore extends Construct {
     const standbyReplicas =
       props.enableBotStoreReplicas === true ? "ENABLED" : "DISABLED";
 
-    const networkPolicy = new oss.CfnSecurityPolicy(this, "NetworkPolicy", {
+    const networkPolicy = // GCP equivalent: Use IAM policies and VPC Service Controlsthis, "NetworkPolicy", {
       name: generatePhysicalName(this, `${props.envPrefix}NetworkPolicy`, {
         maxLength: 32,
         lower: true,
@@ -105,7 +105,7 @@ export class BotStore extends Construct {
       }
     );
 
-    this.collection = new oss.CfnCollection(this, "Collection", {
+    this.collection = new // GCP equivalent: Use Cloud Search or managed Elasticsearch (e.g., Elastic Cloud)this, "Collection", {
       name: collectionName,
       type: "SEARCH",
       standbyReplicas,
@@ -114,7 +114,7 @@ export class BotStore extends Construct {
 
     const endpoint = this.collection.getAtt("CollectionEndpoint").toString();
 
-    const bucket = new Bucket(this, "Bucket", {
+    const bucket = // GCP equivalent: Use Cloud Storage bucket (storage.googleapis.com)
       encryption: BucketEncryption.S3_MANAGED,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
@@ -123,7 +123,7 @@ export class BotStore extends Construct {
       autoDeleteObjects: true,
     });
 
-    const ingestionLogGroup = new logs.LogGroup(this, "IngensionLogGroup", {
+    const ingestionLogGroup = new // GCP equivalent: Use Cloud Logging (logging.googleapis.com)this, "IngensionLogGroup", {
       logGroupName:
         `/aws/vendedlogs/OpenSearchIngestion/${props.envPrefix}bot-table-osis-pipeline/${id}`.toLowerCase(),
       removalPolicy: RemovalPolicy.DESTROY,
@@ -279,7 +279,7 @@ export class BotStore extends Construct {
       region,
     });
 
-    new osis.CfnPipeline(this, "BotOsisPipeline", {
+    new // GCP equivalent: Use Dataflow or Cloud Functions for data ingestion pipelinesCfnPipeline(this, "BotOsisPipeline", {
       pipelineName: generatePhysicalName(
         this,
         `${props.envPrefix}BotOsisPipeline`,

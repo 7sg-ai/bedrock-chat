@@ -1,4 +1,4 @@
-import { fetchAuthSession } from 'aws-amplify/auth';
+import { getAuth, getIdToken } from 'firebase/auth';
 import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 
@@ -11,18 +11,24 @@ const useLoginUser = () => {
   const [isAllowCreatingBot, setIsAllowCreatingBot] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const { data: session } = useSWR('current-session', () => fetchAuthSession());
+  const { data: session } = useSWR('current-session', async () => {
+      const auth = getAuth();
+      const user = auth.currentUser;
+      if (!user) return null;
+      const idToken = await user.getIdToken();
+      return { tokens: { idToken: { payload: decodeJWT(idToken) } } };
+    });
 
   const userName = useMemo(() => {
     return session?.tokens?.idToken?.payload?.['email']?.toString() ?? '';
   }, [session?.tokens?.idToken?.payload]);
 
   const groups = useMemo(() => {
-    return session?.tokens?.idToken?.payload?.['cognito:groups'];
+    return session?.tokens?.idToken?.payload?.['groups'] || session?.tokens?.idToken?.payload?.['https://example.com/groups'] || [];
   }, [session?.tokens?.idToken?.payload]);
 
   const userId = useMemo(() => {
-    return session?.tokens?.idToken?.payload?.sub;
+    return session?.tokens?.idToken?.payload?.['sub'] || session?.tokens?.idToken?.payload?.['uid'];
   }, [session]);
 
   useEffect(() => {

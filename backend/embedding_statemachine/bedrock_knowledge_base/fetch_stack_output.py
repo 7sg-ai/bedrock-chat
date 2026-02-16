@@ -1,12 +1,13 @@
 import os
 from typing import Any, Dict, List, TypedDict
 
-import boto3
+from google.cloud import deployment_manager_v2
 from app.repositories.common import decompose_sk
 
-BEDROCK_REGION = os.environ.get("BEDROCK_REGION")
+GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID")
+GCP_REGION = os.environ.get("GCP_REGION", "us-central1")
 
-cf_client = boto3.client("cloudformation", BEDROCK_REGION)
+client = deployment_manager_v2.DeploymentManagerClient()
 
 
 class StackItem(TypedDict):
@@ -34,7 +35,14 @@ def handler(event: Dict[str, str], context: Any) -> StackResult:
     # cdk/bin/bedrock-knowledge-base.ts
     stack_name = f"BrChatKbStack{bot_id}"
 
-    response = cf_client.describe_stacks(StackName=stack_name)
+    response = client = deployment_manager_v2.DeploymentManagerClient()
+    request = deployment_manager_v2.GetDeploymentRequest(
+        project=project_id,
+        deployment=stack_name,
+        zone=""
+    )
+    deployment = client.get_deployment(request=request)
+    outputs = deployment.outputs
     outputs = response["Stacks"][0]["Outputs"]
 
     knowledge_base_id = None

@@ -3,11 +3,11 @@ import * as path from "path";
 import { Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import { ITable } from "aws-cdk-lib/aws-dynamodb";
-import { CfnPipe } from "aws-cdk-lib/aws-pipes";
+import { PubSubTopic } from "aws-cdk-lib/aws-pipes";
 import * as logs from "aws-cdk-lib/aws-logs";
 import { IBucket } from "aws-cdk-lib/aws-s3";
-import * as lambda from "aws-cdk-lib/aws-lambda";
-import * as codebuild from "aws-cdk-lib/aws-codebuild";
+import { CloudFunction } from '@google-cloud/functions-framework';
+import { Workflow, Job } from '@google-cloud/workflows';
 import { excludeDockerImage } from "../constants/docker";
 import {
   DockerImageCode,
@@ -62,17 +62,15 @@ export class Embedding extends Construct {
     );
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["bedrock:*"],
+        actions: ["aiplatform.googleapis.com/*"],
         resources: ["*"],
       })
     );
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
         actions: [
-          "cloudformation:DescribeStacks",
-          "cloudformation:DescribeStackEvents",
-          "cloudformation:DescribeStackResource",
-          "cloudformation:DescribeStackResources",
+          "resourcemanager.projects.get",
+          "deploymentmanager.deployments.get",
         ],
         resources: [`*`],
       })
@@ -92,10 +90,10 @@ export class Embedding extends Construct {
       this,
       "UpdateSyncStatusHandler",
       {
-        code: DockerImageCode.fromImageAsset(
+        code: CloudBuildImage.fromAsset(
           path.join(__dirname, "../../../backend"),
           {
-            platform: Platform.LINUX_AMD64,
+            // GCP uses default Linux AMD64; specify only if ARM64 needed
             file: "lambda.Dockerfile",
             cmd: [
               "embedding_statemachine.bedrock_knowledge_base.update_bot_status.handler",
@@ -113,7 +111,8 @@ export class Embedding extends Construct {
           TABLE_ACCESS_ROLE_ARN: props.database.tableAccessRole.roleArn,
         },
         role: handlerRole,
-        logRetention: logs.RetentionDays.THREE_MONTHS,
+        // GCP uses default retention (30 days) or set via logging sink or API
+// Use logging.sinks.create or set retention via API
       }
     );
 

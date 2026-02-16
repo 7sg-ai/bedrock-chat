@@ -26,10 +26,10 @@ from app.routes.schemas.api_publication import (
     PublishedApiThrottle,
 )
 from app.user import User
-from app.utils import start_codebuild_project
+from app.utils import start_gcp_cloud_build
 
 logger = logging.getLogger(__name__)
-REGION = os.environ.get("REGION", "us-east-1")
+GCP_PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "my-project")
 
 
 def _fetch_bot_with_permission_check(user: User, bot_id: str) -> BotModel:
@@ -98,7 +98,7 @@ def create_bot_publication(user: User, bot_id: str, bot_publish_input: BotPublis
 
     # Create `ApiPublishmentStack` by CodeBuild
     try:
-        build_id = start_codebuild_project(environment_variables=environment_variables)
+        build_id = start_gcp_cloud_build(environment_variables=environment_variables)
     except Exception as e:
         raise e
 

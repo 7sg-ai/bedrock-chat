@@ -20,7 +20,7 @@ from app.repositories.models.custom_bot import (
     ToolModel,
     UsageStatsModel,
 )
-from app.repositories.models.custom_bot_guardrails import BedrockGuardrailsModel
+from app.repositories.models.custom_bot_guardrails import VertexAIGuardrailsModel
 from app.repositories.models.custom_bot_kb import (
     BedrockKnowledgeBaseModel,
     OpenSearchParamsModel,
@@ -81,8 +81,8 @@ class TestBotModel(unittest.TestCase):
             last_used_time=1627984879.9,
             shared_scope="partial",
             shared_status="shared",
-            allowed_cognito_users=[],
-            allowed_cognito_groups=["test_group"],
+            allowed_gcp_users=[],
+            allowed_gcp_groups=["test_group"],
             is_starred=False,
             owner_user_id=self.owner.id,
             generation_params=GenerationParamsModel(

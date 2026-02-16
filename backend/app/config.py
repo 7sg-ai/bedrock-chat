@@ -27,9 +27,9 @@ DEFAULT_GENERATION_CONFIG: GenerationParams = {
     "top_k": 250,
     "top_p": 0.999,
     "temperature": 1.0,
-    "stop_sequences": ["Human: ", "Assistant: "],
+    "stop_sequences": ["<|end_of_turn|>", "<|end_of_message|>"],
     # Budget tokens must NOT exceeds max_tokens
-    "reasoning_params": {"budget_tokens": 1024},
+    "reasoning_config": {"include_thoughts": True},
 }
 
 # Ref: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-mistral.html#model-parameters-mistral-request-response
@@ -61,9 +61,9 @@ DEFAULT_LLAMA_GENERATION_CONFIG: GenerationParams = {
 # Used for price estimation.
 # NOTE: The following is based on 2024-03-07
 # See: https://aws.amazon.com/bedrock/pricing/
-BEDROCK_PRICING = {
-    "us-east-1": {
-        "claude-v4-opus": {"input": 0.015, "output": 0.075},
+VERTEX_AI_PRICING = {
+    "us-central1": {
+        "gemini-1.5-flash": {"input": 0.000075, "output": 0.0003},
         "claude-v4-sonnet": {"input": 0.003, "output": 0.015},
         "claude-v3-haiku": {"input": 0.00025, "output": 0.00125},
         "claude-v3.5-haiku": {"input": 0.001, "output": 0.005},

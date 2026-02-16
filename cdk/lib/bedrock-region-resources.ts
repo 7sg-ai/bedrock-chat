@@ -29,7 +29,7 @@ export class BedrockRegionResourcesStack extends Stack {
       enforceSSL: true,
       removalPolicy: RemovalPolicy.DESTROY,
       objectOwnership: ObjectOwnership.OBJECT_WRITER,
-      autoDeleteObjects: true,
+      lifecycleRules: [{ action: { type: 'Delete' }, condition: { age: 1 } }],
     });
 
     this.documentBucket = new Bucket(this, `${prefix}DocumentBucket`, {
@@ -39,7 +39,7 @@ export class BedrockRegionResourcesStack extends Stack {
       removalPolicy: RemovalPolicy.DESTROY,
       objectOwnership: ObjectOwnership.OBJECT_WRITER,
       autoDeleteObjects: true,
-      serverAccessLogsBucket: accessLogBucket,
+      loggingBucket: accessLogBucket, // not supported in GCS; use Cloud Logging instead
       serverAccessLogsPrefix: "DocumentBucket",
     });
 

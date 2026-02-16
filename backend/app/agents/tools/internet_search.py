@@ -3,8 +3,7 @@ import logging
 from app.agents.tools.agent_tool import AgentTool
 from app.repositories.models.custom_bot import BotModel, InternetToolModel
 from app.routes.schemas.conversation import type_model_name
-from duckduckgo_search import DDGS
-from firecrawl.firecrawl import FirecrawlApp
+from googleapiclient.discovery import build
 from pydantic import BaseModel, Field, root_validator
 
 logger = logging.getLogger(__name__)
@@ -47,17 +46,13 @@ def _search_with_duckduckgo(query: str, time_limit: str, country: str) -> list:
     logger.info(
         f"Executing DuckDuckGo search with query: {query}, region: {REGION}, time_limit: {time_limit}"
     )
-    with DDGS() as ddgs:
-        results = list(
-            ddgs.text(
-                keywords=query,
-                region=REGION,
-                safesearch=SAFE_SEARCH,
-                timelimit=time_limit,
-                max_results=MAX_RESULTS,
-                backend=BACKEND,
-            )
-        )
+    service = build("customsearch", "v1", developerKey=api_key)
+        results = service.cse().list(
+            q=query,
+            cx=custom_search_cx,
+            lr=f"lang_{country.split('-')[0]}",
+            num=min(MAX_RESULTS, 10),
+        ).execute()
         logger.info(f"DuckDuckGo search completed. Found {len(results)} results")
         return [
             {
@@ -69,7 +64,7 @@ def _search_with_duckduckgo(query: str, time_limit: str, country: str) -> list:
         ]
 
 
-def _search_with_firecrawl(
+def _search_with_google_cse(
     query: str, api_key: str, country: str, max_results: int = 10
 ) -> list:
     logger.info(f"Searching with Firecrawl. Query: {query}, Max Results: {max_results}")

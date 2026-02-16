@@ -8,7 +8,8 @@ from queue import SimpleQueue
 from threading import Thread
 from typing import BinaryIO, Literal, TypedDict
 
-import boto3
+from google.cloud import storage
+from google.api_core import client_info
 from app.agents.tools.agent_tool import ToolRunResult
 from app.auth import verify_token
 from app.repositories.conversation import RecordNotFoundError
@@ -18,10 +19,11 @@ from app.usecases.chat import chat
 from app.user import User
 from boto3.dynamodb.conditions import Attr, Key
 
-WEBSOCKET_SESSION_TABLE_NAME = os.environ["WEBSOCKET_SESSION_TABLE_NAME"]
+WEBSOCKET_SESSION_TABLE_NAME = os.environ.get("WEBSOCKET_SESSION_COLLECTION_NAME", "websocket_sessions")
 
-dynamodb_client = boto3.resource("dynamodb")
-table = dynamodb_client.Table(WEBSOCKET_SESSION_TABLE_NAME)
+from google.cloud import firestore
+firestore_client = firestore.Client()
+table = firestore_client.collection(WEBSOCKET_SESSION_TABLE_NAME)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
@@ -57,15 +59,14 @@ class NotificationSender:
             command = self.commands.get()
             if command["type"] == "notify":
                 try:
-                    gatewayapi.post_to_connection(
-                        ConnectionId=self.connection_id,
-                        Data=command["payload"],
-                    )
+                    self._send_to_websocket_gateway(command["payload"])
 
-                except (
-                    gatewayapi.exceptions.GoneException,
-                    gatewayapi.exceptions.ForbiddenException,
-                ) as e:
+                except Exception as e:
+                    if hasattr(e, 'code') and e.code == 410:  # Gone
+                        logger.exception(
+                            f"Shutdown the notification sender due to expired connection: {e}"
+                        )
+                        break
                     logger.exception(
                         f"Shutdown the notification sender due to an exception: {e}"
                     )

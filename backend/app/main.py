@@ -1,6 +1,9 @@
 import logging
 import os
 import traceback
+import requests
+from google.auth import compute_engine
+from google.auth.transport import requests as gcp_requests
 from typing import Callable
 
 from app.dependencies import get_current_user
@@ -17,7 +20,7 @@ from app.routes.conversation import router as conversation_router
 from app.routes.published_api import router as published_api_router
 from app.routes.user import router as user_router
 from app.user import User
-from app.utils import is_running_on_lambda
+from app.utils import is_running_on_cloud_run
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -28,7 +31,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp, Message
 
 CORS_ALLOW_ORIGINS = os.environ.get("CORS_ALLOW_ORIGINS", "*")
-PUBLISHED_API_ID = os.environ.get("PUBLISHED_API_ID", None)
+PUBLISHED_API_ID = os.environ.get("K_SERVICE", None) or os.environ.get("FUNCTION_NAME", None)
 
 is_published_api = PUBLISHED_API_ID is not None
 
@@ -104,7 +107,7 @@ def add_current_user_to_request(request: Request, call_next: ASGIApp):
             authorization = request.headers.get("Authorization")
             if authorization:
                 token_str = authorization.split(" ")[1]
-                token = HTTPAuthorizationCredentials(
+                token = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token_str)
                     scheme="Bearer", credentials=token_str
                 )
                 request.state.current_user = get_current_user(token)

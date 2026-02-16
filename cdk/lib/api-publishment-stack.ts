@@ -1,13 +1,13 @@
 import * as cdk from "aws-cdk-lib";
 import { CfnOutput, Stack, StackProps } from "aws-cdk-lib";
 import { Construct } from "constructs";
-import * as apigateway from "aws-cdk-lib/aws-apigateway";
+import * as cloudrun from '@google-cloud/run';
 import { DockerImageCode, DockerImageFunction } from "aws-cdk-lib/aws-lambda";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambdaEventSources from "aws-cdk-lib/aws-lambda-event-sources";
 import * as path from "path";
 import { Platform } from "aws-cdk-lib/aws-ecr-assets";
-import * as wafv2 from "aws-cdk-lib/aws-wafv2";
+import * as cloudarmor from "aws-cdk-lib/aws-wafv2";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as logs from "aws-cdk-lib/aws-logs";
@@ -35,7 +35,7 @@ export class ApiPublishmentStack extends Stack {
 
     const deploymentStage = props.deploymentStage ?? "dev";
 
-    const chatQueueDLQ = new sqs.Queue(this, "ChatQueueDlq", {
+    const chatQueueDLQ = new pubsub.Topic(this, "ChatQueueDlq", {
       retentionPeriod: cdk.Duration.days(14),
     });
     const chatQueue = new sqs.Queue(this, "ChatQueue", {
@@ -57,17 +57,17 @@ export class ApiPublishmentStack extends Stack {
     handlerRole.addToPolicy(
       // Assume the table access role for row-level access control.
       new iam.PolicyStatement({
-        actions: ["sts:AssumeRole"],
+        actions: ["iam.serviceAccounts.actAs"],
         resources: [props.tableAccessRoleArn],
       })
     );
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["bedrock:*"],
+        actions: ["aiplatform.endpoints.predict"],
         resources: ["*"],
       })
     );
-    const largeMessageBucket = s3.Bucket.fromBucketName(
+    const largeMessageBucket = storage.Bucket.fromBucketName(
       this,
       "LargeMessageBucket",
       props.largeMessageBucketName
@@ -75,7 +75,7 @@ export class ApiPublishmentStack extends Stack {
     largeMessageBucket.grantReadWrite(handlerRole);
 
     // Handler for FastAPI
-    const apiHandler = new DockerImageFunction(this, "ApiHandler", {
+    const apiHandler = new cloudrun.Service(this, "ApiHandler", {
       code: DockerImageCode.fromImageAsset(
         path.join(__dirname, "../../backend"),
         {
@@ -95,7 +95,7 @@ export class ApiPublishmentStack extends Stack {
           ","
         ),
         ACCOUNT: Stack.of(this).account,
-        REGION: Stack.of(this).region,
+        LOCATION: process.env.GCP_REGION || 'us-central1',
         BEDROCK_REGION: props.bedrockRegion,
         LARGE_MESSAGE_BUCKET: props.largeMessageBucketName,
         TABLE_ACCESS_ROLE_ARN: props.tableAccessRoleArn,

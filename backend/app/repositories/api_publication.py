@@ -1,6 +1,6 @@
 import logging
 
-import boto3
+from google.cloud import apigateway_v1, resourcemanager_v3
 from app.repositories.common import RecordNotFoundError
 from app.repositories.models.api_publication import (
     ApiKeyModel,
@@ -15,9 +15,10 @@ logger = logging.getLogger(__name__)
 
 
 def find_usage_plan_by_id(usage_plan_id: str) -> ApiUsagePlanModel:
-    client = boto3.client("apigateway")
+    client = apigateway_v1.ApiGatewayServiceClient()
+    # Requires GCP project_id and auth setup
     try:
-        plan_response = client.get_usage_plan(usagePlanId=usage_plan_id)
+        plan_response = client.list_usage_plans(parent=f'projects/{project_id}/locations/global')
     except client.exceptions.NotFoundException:
         raise RecordNotFoundError("The usage plan does not exist.")
 
@@ -79,12 +80,13 @@ def delete_api_key(api_key_id: str):
 
 
 def find_stack_by_bot_id(bot_id: str) -> PublishedApiStackModel:
-    client = boto3.client("cloudformation")
+    client = resourcemanager_v3.DeploymentsServiceClient()
+    # Requires GCP project_id and auth setup
     # DO NOT change the stack naming rule
     stack_name = f"ApiPublishmentStack{bot_id}"
 
     try:
-        response = client.describe_stacks(StackName=stack_name)
+        response = client.get_deployment(deployment=stack_name, project=project_id)
     except client.exceptions.ClientError as e:
         raise RecordNotFoundError()
 

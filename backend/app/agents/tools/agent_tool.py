@@ -10,9 +10,7 @@ from app.repositories.models.custom_bot import BotModel
 from app.routes.schemas.conversation import type_model_name
 from pydantic import BaseModel, JsonValue
 from pydantic.json_schema import GenerateJsonSchema, JsonSchemaValue
-from mypy_boto3_bedrock_runtime.type_defs import (
-    ToolSpecificationTypeDef,
-)
+from google.cloud.aiplatform_v1.types import FunctionDeclaration, Tool as VertexAITool
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -63,11 +61,11 @@ class AgentTool(Generic[T]):
         # Specify a custom generator `RemoveTitle` because some foundation models do not work properly if there are unnecessary titles.
         return self.args_schema.model_json_schema(schema_generator=RemoveTitle)
 
-    def to_converse_spec(self) -> ToolSpecificationTypeDef:
-        return ToolSpecificationTypeDef(
+    def to_converse_spec(self) -> FunctionDeclaration:
+        return FunctionDeclaration(
             name=self.name,
             description=self.description,
-            inputSchema={"json": self._generate_input_schema()},
+            parameters=self._generate_input_schema(),
         )
 
     def run(

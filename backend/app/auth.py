@@ -2,10 +2,12 @@ import os
 
 import requests
 from jose import jwt
+from google.auth import jwt as gcp_jwt
+from google.auth.transport import requests as gcp_requests
 
-REGION = os.environ.get("REGION", "ap-northeast-1")
-USER_POOL_ID = os.environ.get("USER_POOL_ID", "")
-CLIENT_ID = os.environ.get("CLIENT_ID", "")
+PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
+IDENTITY_PLATFORM_AUDIENCE = f"https://identitytoolkit.googleapis.com/google.identity.identityplatform.v1.IDTokenService/GetToken"
+CLIENT_EMAIL = os.environ.get("GCP_CLIENT_EMAIL", "")
 
 
 def verify_token(token: str) -> dict:
@@ -25,6 +27,6 @@ def verify_token(token: str) -> dict:
         key,
         algorithms=["RS256"],
         options={"verify_at_hash": False},
-        audience=CLIENT_ID,
+        audience=IDENTITY_PLATFORM_AUDIENCE,
     )
     return decoded

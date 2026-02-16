@@ -31,8 +31,8 @@ from app.repositories.models.conversation import (
 
 class TestConversationRepository(unittest.TestCase):
     def setUp(self):
-        self.patcher1 = patch("boto3.resource")
-        self.patcher2 = patch("app.repositories.conversation.s3_client")
+        self.patcher1 = patch("datastore.Client")
+        self.patcher2 = patch("google.cloud.storage.Client()")
         self.mock_boto3_resource = self.patcher1.start()
         self.mock_s3_client = self.patcher2.start()
 
@@ -40,10 +40,10 @@ class TestConversationRepository(unittest.TestCase):
         self.mock_boto3_resource.return_value.Table.return_value = self.mock_table
 
         # Set up environment variables
-        os.environ["CONVERSATION_TABLE_NAME"] = "test-table"
-        os.environ["CONVERSATION_BUCKET_NAME"] = "test-bucket"
-        os.environ["LARGE_MESSAGE_BUCKET"] = "test-large-message-bucket"
-        os.environ["BEDROCK_REGION"] = "us-east-1"
+        os.environ["GCP_DATASTORE_TABLE_NAME"] = "test-table"
+        os.environ["GCP_STORAGE_BUCKET_NAME"] = "test-bucket"
+        os.environ["GCP_LARGE_MESSAGE_BUCKET"] = "test-large-message-bucket"
+        os.environ["GCP_REGION"] = "us-east-1"
 
         self.title_updated = False
         self.feedback_updated = False

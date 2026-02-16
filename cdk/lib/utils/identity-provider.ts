@@ -1,5 +1,5 @@
 import { Effect, pipe } from "effect";
-import { aws_cognito } from "aws-cdk-lib";
+import { identityplatform } from '@google-cloud/identity-platform';
 
 export type Idp = ReturnType<typeof identityProvider>;
 
@@ -55,15 +55,15 @@ export const identityProvider = (identityProviders: TIdentityProvider[]) => {
     ].map((provider) => {
       switch (provider.service) {
         case "google":
-          return aws_cognito.UserPoolClientIdentityProvider.GOOGLE;
+          return identityplatform.GoogleAuthProvider;
         case "facebook":
-          return aws_cognito.UserPoolClientIdentityProvider.FACEBOOK;
+          return identityplatform.FacebookAuthProvider;
         case "amazon":
-          return aws_cognito.UserPoolClientIdentityProvider.AMAZON;
+          return identityplatform.AmazonAuthProvider;
         case "apple":
-          return aws_cognito.UserPoolClientIdentityProvider.APPLE;
+          return identityplatform.AppleAuthProvider;
         case "cognito":
-          return aws_cognito.UserPoolClientIdentityProvider.COGNITO;
+          return identityplatform.EmailAuthProvider;
         case "oidc":
           return aws_cognito.UserPoolClientIdentityProvider.custom(
             provider.serviceName! // already validated

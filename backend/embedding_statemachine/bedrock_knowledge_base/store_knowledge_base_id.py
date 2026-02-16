@@ -3,6 +3,7 @@ import os
 from typing import List
 
 from app.repositories.common import decompose_sk
+from google.cloud import firestore
 from app.repositories.custom_bot import update_knowledge_base_id
 from app.routes.schemas.bot import type_sync_status
 from reretry import retry
@@ -48,4 +49,4 @@ def handler(event, context):
     user_id = pk
     bot_id = decompose_sk(sk)
 
-    update_knowledge_base_id(user_id, bot_id, kb_id, data_source_ids)
+    update_knowledge_base_id_firestore(user_id, bot_id, kb_id, data_source_ids)

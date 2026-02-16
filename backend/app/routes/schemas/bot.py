@@ -14,12 +14,12 @@ from typing import (
 
 from app.routes.schemas.base import BaseSchema
 from app.routes.schemas.bot_guardrails import (
-    BedrockGuardrailsInput,
-    BedrockGuardrailsOutput,
+    VertexAIGuardrailsInput,
+    VertexAIGuardrailsOutput,
 )
 from app.routes.schemas.bot_kb import (
-    BedrockKnowledgeBaseInput,
-    BedrockKnowledgeBaseOutput,
+    VertexAIKnowledgeBaseInput,
+    VertexAIKnowledgeBaseOutput,
 )
 from app.routes.schemas.conversation import type_model_name
 from charset_normalizer.utils import is_punctuation
@@ -93,9 +93,9 @@ class FirecrawlConfig(BaseSchema):
         return v
 
 
-class BedrockAgentConfig(BaseSchema):
-    agent_id: str
-    alias_id: str
+class VertexAIAgentConfig(BaseSchema):
+    agent_resource_name: str  # Format: projects/{project}/locations/{location}/agents/{agent}
+    deployment_id: str
 
 
 class PlainTool(BaseSchema):
@@ -126,8 +126,8 @@ class InternetTool(BaseSchema):
         return v
 
 
-class BedrockAgentTool(BaseSchema):
-    tool_type: Literal["bedrock_agent"]
+class VertexAIAgentTool(BaseSchema):
+    tool_type: Literal["vertex_ai_agent"]
     name: str
     description: str
     bedrockAgentConfig: Optional[BedrockAgentConfig] | None = None

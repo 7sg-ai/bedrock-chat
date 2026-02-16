@@ -1,7 +1,8 @@
 import os
 from typing import Any
 
-import boto3
+from google.cloud import storage
+from google.cloud import resourcemanager_v3
 from app.repositories.api_publication import (
     delete_api_key,
     delete_stack_by_bot_id,
@@ -12,16 +13,16 @@ from app.repositories.common import RecordNotFoundError, decompose_sk
 from app.utils import delete_api_key_from_secret_manager
 
 DOCUMENT_BUCKET = os.environ.get("DOCUMENT_BUCKET", "documents")
-BEDROCK_REGION = os.environ.get("BEDROCK_REGION", "us-east-1")
-
-s3_client = boto3.client("s3", BEDROCK_REGION)
+GCP_REGION = os.environ.get("GCP_REGION", "us-central1")
+PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
+storage_client = storage.Client(project=PROJECT_ID)
 
 
 def delete_custom_bot_stack_by_bot_id(bot_id: str):
-    client = boto3.client("cloudformation", BEDROCK_REGION)
-    stack_name = f"BrChatKbStack{bot_id}"
-    try:
-        response = client.delete_stack(StackName=stack_name)
+    client = resourcemanager_v3.ProjectsClient()
+    parent = f"projects/{PROJECT_ID}"
+    # Use Deployment Manager or Terraform state to delete stack resources
+    # GCP equivalent requires manual mapping or using Deployment Manager API
     except client.exceptions.ClientError:
         raise RecordNotFoundError()
     return response
@@ -39,9 +40,10 @@ def delete_from_s3(user_id: str, bot_id: str):
             # Prepare the list of objects to delete
             delete_keys = [{"Key": obj["Key"]} for obj in objects_to_delete["Contents"]]
             # Delete the objects
-            s3_client.delete_objects(
-                Bucket=DOCUMENT_BUCKET, Delete={"Objects": delete_keys}
-            )
+            bucket = storage_client.bucket(DOCUMENT_BUCKET)
+for key in delete_keys:
+    blob = bucket.blob(key["Key"])
+    blob.delete()
             print(f"Successfully deleted files from S3 for bot_id: {bot_id}")
         else:
             print("No files found to delete in S3.")

@@ -2,15 +2,15 @@ import base64
 import os
 import sys
 
-os.environ["REGION"] = "us-west-2"
-os.environ["BEDROCK_REGION"] = "us-west-2"
-os.environ["ENABLE_BEDROCK_CROSS_REGION_INFERENCE"] = "true"
+os.environ["LOCATION"] = "us-central1"
+os.environ["PROJECT_ID"] = "my-gcp-project"
+os.environ["ENABLE_VERTEX_AI_CROSS_REGION_INFERENCE"] = "true"
 sys.path.append(".")
 
 import unittest
 from pprint import pprint
 
-import boto3
+from google.cloud import aiplatform
 from app.repositories.models.conversation import (
     AttachmentContentModel,
     ImageContentModel,
@@ -22,7 +22,7 @@ from app.repositories.models.custom_bot import (
     ReasoningParamsModel,
 )
 from app.repositories.models.custom_bot_guardrails import BedrockGuardrailsModel
-from app.stream import ConverseApiStreamHandler, OnStopInput
+from app.stream import VertexAIStreamHandler, OnStopInput
 from get_aws_logo import get_aws_logo, get_cdk_logo
 from get_pdf import get_aws_overview, get_test_markdown
 from ulid import ULID

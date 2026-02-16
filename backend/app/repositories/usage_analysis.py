@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from functools import partial
 from typing import Any
 
-import boto3
+from google.cloud import bigquery, storage
 from app.repositories.common import get_bot_table_client
 from app.repositories.models.custom_bot import BotMetaWithStackInfo
 from app.repositories.models.usage_analysis import UsagePerBot, UsagePerUser
@@ -36,7 +36,7 @@ def _find_cognito_user_by_id(user_id: str) -> dict | None:
     """Find user by id from cognito."""
     cognito = boto3.client("cognito-idp")
     try:
-        response = cognito.admin_get_user(UserPoolId=USER_POOL_ID, Username=user_id)
+        response = auth.get_user_by_email(user_id)
     except cognito.exceptions.UserNotFoundException:
         return None
     user_attributes = response["UserAttributes"]
@@ -112,12 +112,12 @@ async def run_athena_query(
     query_limit: int = QUERY_LIMIT,
 ):
     """Run athena query."""
-    query_execution = athena.start_query_execution(
+    query_execution = bigquery.Client().query(
         QueryString=query,
         QueryExecutionContext={"Database": database},
         WorkGroup=workgroup,
         ResultConfiguration={
-            "OutputLocation": output_location,
+            destination_uri="gs://" + output_location.split("/")[-1] + "/results",
         },
     )
     execution_id = query_execution["QueryExecutionId"]

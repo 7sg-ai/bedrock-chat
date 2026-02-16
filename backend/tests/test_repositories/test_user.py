@@ -8,10 +8,10 @@ import time
 from app.repositories.user import find_group_by_name_prefix, find_users_by_email_prefix
 from tests.test_usecases.utils.user_factory import (
     create_test_user,
-    delete_cognito_group,
-    delete_cognito_user,
-    store_group_in_cognito,
-    store_user_in_cognito,
+    delete_group_from_iam,
+    delete_user_from_identity_platform,
+    store_group_in_iam,
+    store_user_in_identity_platform,
 )
 
 

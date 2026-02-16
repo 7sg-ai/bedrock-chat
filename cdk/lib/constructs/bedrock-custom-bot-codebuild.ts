@@ -21,8 +21,8 @@ export class BedrockCustomBotCodebuild extends Construct {
     super(scope, id);
 
     const sourceBucket = props.sourceBucket;
-    const project = new codebuild.Project(this, "Project", {
-      source: codebuild.Source.s3({
+    const project = // GCP equivalent: Use Cloud Build (cloudbuild.googleapis.com)this, "Project", {
+      source: // GCP equivalent: Use Cloud Storage bucket (storage.googleapis.com)
         bucket: sourceBucket,
         path: "",
       }),
@@ -33,7 +33,7 @@ export class BedrockCustomBotCodebuild extends Construct {
       environmentVariables: {
         ENV_NAME: { value: props.envName },
         ENV_PREFIX: { value: props.envPrefix },
-        BEDROCK_REGION: { value: props.bedrockRegion },
+        // GCP equivalent: Use GCP region or service-specific environment variables
       },
       buildSpec: codebuild.BuildSpec.fromObject({
         version: "0.2",
@@ -61,7 +61,7 @@ export class BedrockCustomBotCodebuild extends Construct {
     sourceBucket.grantRead(project.role!);
 
     // Allow `cdk deploy`
-    project.role!.addToPrincipalPolicy(
+    // GCP equivalent: Assign IAM roles to Cloud Build service account
       new iam.PolicyStatement({
         actions: ["sts:AssumeRole"],
         resources: ["arn:aws:iam::*:role/cdk-*"],

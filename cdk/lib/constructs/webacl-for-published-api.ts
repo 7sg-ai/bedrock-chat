@@ -1,5 +1,5 @@
 import { Construct } from "constructs";
-import * as wafv2 from "aws-cdk-lib/aws-wafv2";
+import * as cloudarmor from "@cdk-gcp/google-cloudarmor";
 import { CfnOutput } from "aws-cdk-lib";
 
 export interface WebAclForPublishedApiProps {
@@ -17,7 +17,7 @@ export class WebAclForPublishedApi extends Construct {
     const rules: wafv2.CfnWebACL.RuleProperty[] = [];
 
     if (props.allowedIpV4AddressRanges.length > 0) {
-      const ipV4SetReferenceStatement = new wafv2.CfnIPSet(this, "IpV4Set", {
+      const ipV4SetReferenceStatement = new cloudarmor.CfnSecurityPolicy(this, "IpV4Set", {
         ipAddressVersion: "IPV4",
         scope: "REGIONAL",
         addresses: props.allowedIpV4AddressRanges,
@@ -58,7 +58,7 @@ export class WebAclForPublishedApi extends Construct {
       });
     }
     if (rules.length > 0) {
-      const webAcl = new wafv2.CfnWebACL(this, "WebAcl", {
+      const webAcl = new cloudarmor.CfnSecurityPolicy(this, "WebAcl", {
         defaultAction: { block: {} },
         name: `${props.envPrefix}${sepHyphen}ApiWebAcl-${id}`,
         scope: "REGIONAL",

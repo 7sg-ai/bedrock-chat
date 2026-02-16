@@ -1,10 +1,10 @@
 import os
 import sys
 
-import boto3
+from google.cloud import iam_admin_v1
 from botocore.exceptions import ClientError
 
-USER_POOL_ID = os.environ.get("USER_POOL_ID")
+GCP_IDENTITY_POOL_ID = os.environ.get("GCP_IDENTITY_POOL_ID")
 REGION = os.environ.get("REGION")
 cognito_client = boto3.client("cognito-idp", region_name=REGION)
 
@@ -19,7 +19,7 @@ def _create_email_from_id(user_id: str) -> str:
 
 def store_user_in_cognito(user: User) -> None:
     try:
-        cognito_client.admin_create_user(
+        iam_client.create_service_account(
             UserPoolId=USER_POOL_ID,
             Username=user.email,
             UserAttributes=[
@@ -35,7 +35,7 @@ def store_user_in_cognito(user: User) -> None:
 
     try:
         for group in user.groups:
-            cognito_client.admin_add_user_to_group(
+            iam_client.add_member_to_group(
                 UserPoolId=USER_POOL_ID, Username=user.email, GroupName=group
             )
             print(f"User '{user.name}' added to group '{group}'.")
@@ -46,7 +46,7 @@ def store_user_in_cognito(user: User) -> None:
 
 def delete_cognito_user(user: User):
     try:
-        cognito_client.admin_delete_user(UserPoolId=USER_POOL_ID, Username=user.email)
+        iam_client.delete_service_account(UserPoolId=USER_POOL_ID, Username=user.email)
         print(f"User '{user.name}' deleted from Cognito.")
     except ClientError as e:
         print(f"Error deleting user from Cognito: {e}")
@@ -58,7 +58,7 @@ def store_group_in_cognito(group_name: str, description: str = "") -> None:
     Create a group in Cognito if it doesn't already exist.
     """
     try:
-        cognito_client.create_group(
+        iam_client.create_group(
             GroupName=group_name,
             UserPoolId=USER_POOL_ID,
             Description=description,
@@ -76,7 +76,7 @@ def delete_cognito_group(group_name: str) -> None:
     Delete a group in Cognito.
     """
     try:
-        cognito_client.delete_group(GroupName=group_name, UserPoolId=USER_POOL_ID)
+        iam_client.delete_group(GroupName=group_name, UserPoolId=USER_POOL_ID)
         print(f"Group '{group_name}' deleted from Cognito.")
     except ClientError as e:
         print(f"Error deleting group from Cognito: {e}")

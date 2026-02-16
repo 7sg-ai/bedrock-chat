@@ -1,11 +1,12 @@
 import os
 import sys
 
-import boto3
+from google.cloud import aiplatform
 from ulid import ULID
 
-os.environ["REGION"] = "us-west-2"
-os.environ["BEDROCK_REGION"] = "us-west-2"
+os.environ["GCP_REGION"] = "us-central1"
+os.environ["GCP_PROJECT"] = "project-id"
+# BEDROCK_REGION not applicable in GCP; use GCP_REGION
 os.environ["ENABLE_BEDROCK_CROSS_REGION_INFERENCE"] = "true"
 
 sys.path.append(".")
@@ -83,7 +84,7 @@ class TestCallConverseApiWithGuardrails(unittest.TestCase):
         self.guardrail_name = f"test-guardrail-{ULID()}"
 
         # Create dummy guardrail
-        res = self.bedrock_client.create_guardrail(
+        res = aiplatform.Guardrail.create(...)(
             name=self.guardrail_name,
             description="Test guardrail for unit tests",
             contentPolicyConfig={
@@ -95,7 +96,7 @@ class TestCallConverseApiWithGuardrails(unittest.TestCase):
             blockedOutputsMessaging="blocked",
         )
 
-        res_ver = self.bedrock_client.create_guardrail_version(
+        res_ver = aiplatform.Guardrail.create_version(...)(
             guardrailIdentifier=res["guardrailArn"],
         )
 

@@ -1,52 +1,44 @@
 import { Construct } from "constructs";
 import { CfnOutput, CfnResource, Duration } from "aws-cdk-lib";
 import { ITable } from "aws-cdk-lib/aws-dynamodb";
-import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
-import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
-import {
-  Architecture,
-  IFunction,
-  LayerVersion,
-  Runtime,
-  SnapStartConf,
-} from "aws-cdk-lib/aws-lambda";
-import {
-  CorsHttpMethod,
-  HttpApi,
-  HttpMethod,
-} from "aws-cdk-lib/aws-apigatewayv2";
+import { CloudFunction } from "@cdk-cloud-functions/function";
+import { ApiGateway } from "@cdk-api-gateway/api";
+import { CloudSql } from "@cdk-cloud-sql/database";
+import { Bigtable } from "@cdk-bigtable/database";
+import { Storage } from "@cdk-cloud-storage/storage";
+import { Build } from "@cdk-cloud-build/build";
 import { Auth } from "./auth";
-import { Stack } from "aws-cdk-lib";
-import * as iam from "aws-cdk-lib/aws-iam";
-import * as logs from "aws-cdk-lib/aws-logs";
+import { Stack } from "@cdk/core";
+import * as iam from "@cdk-iam/iam";
+import * as logging from "@cdk-logging/logging";
 import * as path from "path";
-import { IBucket } from "aws-cdk-lib/aws-s3";
-import * as codebuild from "aws-cdk-lib/aws-codebuild";
+import { Bucket } from "@cdk-cloud-storage/storage";
+import { Build } from "@cdk-cloud-build/build";
 import { UsageAnalysis } from "./usage-analysis";
 import { excludeDockerImage } from "../constants/docker";
-import { PythonFunction } from "@aws-cdk/aws-lambda-python-alpha";
+import { CloudFunctionPython } from "@cdk-cloud-functions/python";
 import { Database } from "./database";
 
 export interface ApiProps {
-  readonly database: Database;
+  readonly database: Database; // Must be updated to use GCP database (e.g., Cloud SQL, Bigtable)
   readonly envName: string;
   readonly envPrefix: string;
   readonly corsAllowOrigins?: string[];
   readonly auth: Auth;
   readonly bedrockRegion: string;
-  readonly documentBucket: IBucket;
+  readonly documentBucket: Bucket;
   readonly largeMessageBucket: IBucket;
-  readonly apiPublishProject: codebuild.IProject;
+  readonly apiPublishProject: Build;
   readonly bedrockCustomBotProject: codebuild.IProject;
   readonly usageAnalysis?: UsageAnalysis;
   readonly enableBedrockCrossRegionInference: boolean;
-  readonly enableLambdaSnapStart: boolean;
-  readonly openSearchEndpoint?: string;
+  readonly enableCloudFunctionConcurrency: boolean;
+  readonly elasticsearchEndpoint?: string;
 }
 
 export class Api extends Construct {
-  readonly api: HttpApi;
-  readonly handler: IFunction;
+  readonly api: ApiGateway;
+  readonly handler: CloudFunction;
   constructor(scope: Construct, id: string, props: ApiProps) {
     super(scope, id);
 
@@ -56,8 +48,8 @@ export class Api extends Construct {
     const usageAnalysisOutputLocation =
       `s3://${props.usageAnalysis?.resultOutputBucket.bucketName}` || "";
 
-    const handlerRole = new iam.Role(this, "HandlerRole", {
-      assumedBy: new iam.ServicePrincipal("lambda.amazonaws.com"),
+    const handlerServiceAccount = new iam.ServiceAccount(this, "HandlerSA", {
+      displayName: "Handler Service Account",
     });
     handlerRole.addManagedPolicy(
       iam.ManagedPolicy.fromAwsManagedPolicyName(
@@ -73,17 +65,16 @@ export class Api extends Construct {
     );
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["bedrock:*"],
-        resources: ["*"],
+        actions: ["aiplatform.*"],
+        resources: ["projects/${Stack.of(this).projectId}/locations/${props.bedrockRegion}/*"],
       })
     );
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
         effect: iam.Effect.ALLOW,
-        actions: ["codebuild:StartBuild"],
+        actions: ["cloudbuild.builds.create"],
         resources: [
-          props.apiPublishProject.projectArn,
-          props.bedrockCustomBotProject.projectArn,
+          `projects/${Stack.of(this).projectId}/locations/global/builds`,
         ],
       })
     );
@@ -91,13 +82,11 @@ export class Api extends Construct {
       new iam.PolicyStatement({
         effect: iam.Effect.ALLOW,
         actions: [
-          "cloudformation:DescribeStacks",
-          "cloudformation:DescribeStackEvents",
-          "cloudformation:DescribeStackResource",
-          "cloudformation:DescribeStackResources",
-          "cloudformation:DeleteStack",
+          "resourcemanager.projects.get",
+          "deploymentmanager.deployments.create",
+          "deploymentmanager.deployments.delete",
         ],
-        resources: [`*`],
+        resources: [`projects/${Stack.of(this).projectId}`],
       })
     );
     handlerRole.addToPolicy(
@@ -227,7 +216,7 @@ export class Api extends Construct {
     props.usageAnalysis?.ddbBucket.grantRead(handlerRole);
     props.largeMessageBucket.grantReadWrite(handlerRole);
 
-    const handler = new PythonFunction(this, "HandlerV2", {
+    const handler = new CloudFunctionPython(this, "HandlerV2", {
       entry: path.join(__dirname, "../../../backend"),
       index: "app/main.py",
       bundling: {

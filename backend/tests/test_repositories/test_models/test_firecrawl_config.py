@@ -5,7 +5,7 @@ import unittest
 sys.path.insert(0, ".")
 from uuid import uuid4
 
-import boto3
+from google.cloud import secretmanager
 from app.repositories.models.custom_bot import FirecrawlConfigModel
 from app.routes.schemas.bot import FirecrawlConfig
 
@@ -15,8 +15,8 @@ API_KEY = "test-api-key"
 class TestFirecrawlConfigModel(unittest.TestCase):
     def tearDown(self) -> None:
         # Delete the secret after each test
-        client = boto3.client("secretsmanager")
-        client.delete_secret(SecretId=self.secret_arn)
+        client = secretmanager.SecretManagerServiceClient()
+        client.delete_secret(name=self.secret_arn)
 
     def test_lifecycle(self):
         # Create the model from input

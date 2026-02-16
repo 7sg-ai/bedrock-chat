@@ -1,17 +1,17 @@
 import { Construct } from "constructs";
-import * as s3 from "aws-cdk-lib/aws-s3";
-import * as athena from "aws-cdk-lib/aws-athena";
+import * as gcs from "@cdk-gcp/aws-s3";
+import * as bigquery from "@cdk-gcp/google-bigquery";
 import { CfnOutput, RemovalPolicy, Stack } from "aws-cdk-lib";
-import * as glue from "@aws-cdk/aws-glue-alpha";
-import * as events from "aws-cdk-lib/aws-events";
+import * as dataproc from "@cdk-gcp/google-dataproc";
+import * as eventarc from "@cdk-gcp/google-eventarc";
 import * as targets from "aws-cdk-lib/aws-events-targets";
-import * as python from "@aws-cdk/aws-lambda-python-alpha";
+import * as cloudfunctions from "@cdk-gcp/google-cloudfunctions";
 import * as path from "path";
 import { Runtime } from "aws-cdk-lib/aws-lambda";
 import { aws_glue } from "aws-cdk-lib";
 import { Database } from "./database";
-import * as iam from "aws-cdk-lib/aws-iam";
-import * as logs from "aws-cdk-lib/aws-logs";
+import * as iam from "@cdk-gcp/google-iam";
+import * as logging from "@cdk-gcp/google-logging";
 
 export interface UsageAnalysisProps {
   envPrefix: string;
@@ -21,7 +21,7 @@ export interface UsageAnalysisProps {
 
 export class UsageAnalysis extends Construct {
   public readonly database: glue.IDatabase;
-  public readonly ddbExportTable: glue.ITable;
+  public readonly exportTable: dataproc.ITable;
   public readonly ddbBucket: s3.IBucket;
   public readonly resultOutputBucket: s3.IBucket;
   public readonly workgroupName: string;
@@ -39,7 +39,7 @@ export class UsageAnalysis extends Construct {
     const DDB_EXPORT_TABLE_NAME = `${props.envPrefix}${sepUnderscore}ddb_export`;
 
     // Bucket to export DynamoDB data
-    const ddbBucket = new s3.Bucket(this, "DdbBucket", {
+    const ddbBucket = new gcs.Bucket(this, "DdbBucket", {
       encryption: s3.BucketEncryption.S3_MANAGED,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       enforceSSL: true,
@@ -63,7 +63,7 @@ export class UsageAnalysis extends Construct {
     });
 
     // Workgroup for Athena
-    const wg = new athena.CfnWorkGroup(this, "Wg", {
+    const wg = new bigquery.CfnReservation(this, "Wg", {
       name: `${safeStackName}_wg`,
       description: "Workgroup for Athena",
       recursiveDeleteOption: true,
@@ -74,7 +74,7 @@ export class UsageAnalysis extends Construct {
       },
     });
 
-    const database = new glue.Database(this, "Database", {
+    const database = new dataproc.Database(this, "Database", {
       databaseName: GLUE_DATABASE_NAME,
     });
 

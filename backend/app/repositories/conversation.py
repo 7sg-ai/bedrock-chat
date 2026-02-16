@@ -3,7 +3,7 @@ import logging
 import os
 from decimal import Decimal as decimal
 
-import boto3
+from google.cloud import storage
 from typing import Dict
 from app.repositories.common import (
     TRANSACTION_BATCH_WRITE_SIZE,
@@ -30,10 +30,11 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 THRESHOLD_LARGE_MESSAGE = 300 * 1024  # 300KB
-LARGE_MESSAGE_BUCKET = os.environ.get("LARGE_MESSAGE_BUCKET")
+LARGE_MESSAGE_BUCKET = os.environ.get("GCS_BUCKET_NAME")
 
-BEDROCK_REGION = os.environ.get("BEDROCK_REGION", "us-east-1")
-s3_client = boto3.client("s3", BEDROCK_REGION)
+VERTEX_AI_REGION = os.environ.get("VERTEX_AI_REGION", "us-central1")
+from google.cloud import aiplatform
+aiplatform.init(project=GCP_PROJECT_ID, location=GCP_REGION)
 
 
 def store_conversation(

@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal as decimal
 from typing import Union
 
-import boto3
+from google.cloud import storage, bigquery, secretmanager
 from app.config import DEFAULT_GENERATION_CONFIG
 from app.repositories.common import (
     TRANSACTION_BATCH_READ_SIZE,
@@ -34,7 +34,7 @@ from app.repositories.models.custom_bot_kb import BedrockKnowledgeBaseModel
 from app.routes.schemas.bot import type_shared_scope, type_sync_status
 from app.utils import get_current_time
 from boto3.dynamodb.conditions import Attr, Key
-from botocore.exceptions import ClientError
+from google.api_core import exceptions as gcp_exceptions
 
 logger = logging.getLogger(__name__)
 logger.setLevel("INFO")
@@ -98,7 +98,7 @@ def store_bot(custom_bot: BotModel):
     if custom_bot.bedrock_guardrails:
         item["GuardrailsParams"] = custom_bot.bedrock_guardrails.model_dump()
 
-    response = table.put_item(Item=item)
+    client = firestore.Client(); client.collection('bots').document().set(item)
     logger.info(f"Stored bot: {custom_bot.id} successfully")
     return response
 
@@ -668,7 +668,7 @@ def find_bot_by_id(bot_id: str) -> BotModel:
     table = get_bot_table_client()
     logger.info(f"Finding bot with id: {bot_id}")
     response = table.query(
-        IndexName="BotIdIndex", KeyConditionExpression=Key("BotId").eq(bot_id)
+        IndexName="BotIdIndex", client.collection('bots').where('BotId', '==', bot_id)
     )
 
     if len(response["Items"]) == 0:

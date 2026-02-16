@@ -1,14 +1,14 @@
-import { CfnOutput, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { CfnOutput, RemovalPolicy, Stack, StackProps } from "@google-cloud/cdk-lib";
 import { Construct } from "constructs";
-import { VectorCollection } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/opensearchserverless";
+import { VectorSearch } from "@google-cloud/vertex-ai";
 import {
   Analyzer,
   VectorIndex,
 } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/opensearch-vectorindex";
 import { VectorCollectionStandbyReplicas } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/opensearchserverless";
-import * as s3 from "aws-cdk-lib/aws-s3";
-import * as iam from "aws-cdk-lib/aws-iam";
-import { BedrockFoundationModel } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/bedrock";
+import * as storage from "@google-cloud/storage";
+import * as iam from "@google-cloud/iam";
+import { VertexAIModel } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/bedrock";
 import { ChunkingStrategy } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/bedrock/data-sources/chunking";
 import { S3DataSource } from "@cdklabs/generative-ai-cdk-constructs/lib/cdk-lib/bedrock/data-sources/s3-data-source";
 import {
@@ -33,7 +33,7 @@ import { getThreshold } from "./utils/bedrock-guardrails";
 const BLOCKED_INPUT_MESSAGE = "this input message is blocked";
 const BLOCKED_OUTPUT_MESSAGE = "this output message is blocked";
 
-interface BedrockGuardrailProps {
+interface VertexAIGuardrailProps {
   readonly is_guardrail_enabled?: boolean;
   readonly hateThreshold?: number;
   readonly insultsThreshold?: number;
@@ -114,7 +114,7 @@ export class BedrockCustomBotStack extends Stack {
         analyzer: props.analyzer,
       });
 
-      kb = new KnowledgeBase(this, "KB", {
+      kb = new VertexAIKnowledgeBase(this, "KB", {
         embeddingsModel: props.embeddingsModel,
         vectorStore: vectorCollection,
         vectorIndex: vectorIndex,
@@ -124,7 +124,7 @@ export class BedrockCustomBotStack extends Stack {
       const dataSources = docBucketsAndPrefixes.map(({ bucket, prefix }) => {
         bucket.grantRead(kb.role);
         const inclusionPrefixes = prefix === "" ? undefined : [prefix];
-        return new S3DataSource(this, `DataSource${prefix}`, {
+        return new GcsDataSource(this, `DataSource${prefix}`, {
           bucket: bucket,
           knowledgeBase: kb,
           dataSourceName: bucket.bucketName,
@@ -293,7 +293,7 @@ export class BedrockCustomBotStack extends Stack {
       });
     } else {
       // if knowledgeBaseArn exists
-      const getKnowledgeBase = new AwsCustomResource(this, "GetKnowledgeBase", {
+      const getKnowledgeBase = new GcpCustomResource(this, "GetKnowledgeBase", {
         onCreate: {
           service: "bedrock-agent",
           action: "GetKnowledgeBase",

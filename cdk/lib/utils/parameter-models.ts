@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TIdentityProvider } from "./identity-provider";
-import { App } from "aws-cdk-lib";
+import { App } from "@google-cloud/cdk";
 
 export const BotStoreLanguageSchema = z.enum([
   "en",

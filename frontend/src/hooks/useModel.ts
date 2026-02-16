@@ -28,7 +28,8 @@ const LLAMA_SUPPORTED_MEDIA_TYPES = [
   'image/webp',
 ];
 
-const DEFAULT_MODEL: Model = 'claude-v3.7-sonnet';
+const DEFAULT_MODEL: Model = 'claude-v3.7-sonnet'; // Keep Anthropic as default; add Vertex AI fallback in config
+const GCP_VERTEX_MODELS: Model[] = ['claude-v3.7-sonnet', 'claude-v4-sonnet', 'claude-v4-opus']; // Sync with Vertex AI model names
 
 const useModelState = create<{
   modelId: Model;
@@ -52,6 +53,9 @@ const usePreviousBotId = (botId: string | null | undefined) => {
 
   return ref.current;
 };
+
+const GCP_PROJECT_ID = import.meta.env.VITE_APP_GCP_PROJECT_ID;
+const GCP_REGION = import.meta.env.VITE_APP_GCP_REGION || 'us-central1';
 
 const useModel = (botId?: string | null, activeModels?: ActiveModels) => {
   const processedActiveModels = useMemo(() => {

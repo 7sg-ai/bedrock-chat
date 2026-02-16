@@ -14,7 +14,8 @@ from app.config import (
 from app.repositories.models.custom_bot import GenerationParamsModel
 from app.repositories.models.custom_bot_guardrails import BedrockGuardrailsModel
 from app.routes.schemas.conversation import type_model_name
-from app.utils import get_bedrock_runtime_client
+from google.cloud import aiplatform
+from google.api_core.client_options import ClientOptions
 from botocore.exceptions import ClientError
 from reretry import retry
 
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
     from mypy_boto3_bedrock_runtime.literals import ConversationRoleType
     from mypy_boto3_bedrock_runtime.type_defs import (
         ContentBlockTypeDef,
-        ConverseResponseTypeDef,
+        PredictResponse,
         ConverseStreamRequestTypeDef,
         GuardrailConverseContentBlockTypeDef,
         InferenceConfigurationTypeDef,
@@ -36,12 +37,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
-BEDROCK_REGION = os.environ.get("BEDROCK_REGION", "us-east-1")
-ENABLE_BEDROCK_CROSS_REGION_INFERENCE = (
-    os.environ.get("ENABLE_BEDROCK_CROSS_REGION_INFERENCE", "false") == "true"
-)
+GCP_REGION = os.environ.get("GCP_REGION", "us-central1")
+PROJECT_ID = os.environ.get("GCP_PROJECT_ID", "")
 
-client = get_bedrock_runtime_client()
+aiplatform.init(project=PROJECT_ID, location=GCP_REGION)
+client = aiplatform.Endpoint
 
 
 class BedrockThrottlingException(Exception): ...
@@ -51,9 +51,9 @@ def _is_conversation_role(role: str) -> TypeGuard[ConversationRoleType]:
     return role in ["user", "assistant"]
 
 
-def is_nova_model(model: type_model_name) -> bool:
-    """Check if the model is an Amazon Nova model"""
-    return "amazon-nova" in model
+def is_gemini_model(model: type_model_name) -> bool:
+    """Check if the model is a Google Gemini model"""
+    return "gemini" in model
 
 
 def is_deepseek_model(model: type_model_name) -> bool:
@@ -81,7 +81,7 @@ def is_tooluse_supported(model: type_model_name) -> bool:
     ]
 
 
-def _prepare_deepseek_model_params(
+def _prepare_gemini_model_params(
     model: type_model_name, generation_params: Optional[GenerationParamsModel] = None
 ) -> Tuple[InferenceConfigurationTypeDef, None]:
     """

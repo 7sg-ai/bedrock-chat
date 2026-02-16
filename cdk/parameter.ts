@@ -1,4 +1,4 @@
-import { BedrockChatParametersInput } from "./lib/utils/parameter-models";
+import { VertexAIChatParametersInput } from "./lib/utils/parameter-models";
 
 export const bedrockChatParams = new Map<string, BedrockChatParametersInput>();
 // You can define multiple environments and their parameters here

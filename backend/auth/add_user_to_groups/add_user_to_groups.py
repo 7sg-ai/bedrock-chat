@@ -1,13 +1,15 @@
 import os
 import json
 
-import boto3
-from aws_lambda_powertools import Logger, Tracer
-from aws_lambda_powertools.utilities.typing import LambdaContext
+from google.cloud import logging_v2, trace_v2
+from google.cloud.logging_v2.handlers import CloudLoggingHandler
+import google.cloud.logging as cloud_logging
+import os
+import json
 
-USER_POOL_ID: str = os.environ["USER_POOL_ID"]
-AUTO_JOIN_USER_GROUPS: list[str] = json.loads(
-    os.environ.get("AUTO_JOIN_USER_GROUPS", "[]")
+PROJECT_ID: str = os.environ.get("GCP_PROJECT_ID")
+IAM_ROLE_MAPPING: dict = json.loads(
+    os.environ.get("IAM_ROLE_MAPPING", "{}")
 )
 
 logger = Logger()
@@ -37,8 +39,11 @@ def handler(event: dict, context: LambdaContext) -> dict:
 def add_user_to_groups(user_pool_id: str, username: str, groups: list[str]):
     for group in groups:
         logger.info(f"Adding user '{username}' to group '{group}'")
-        cognito.admin_add_user_to_group(
-            UserPoolId=user_pool_id,
-            Username=username,
-            GroupName=group,
-        )
+        client = iam_admin_v1.IAMClient()
+project_id = os.environ.get('GCP_PROJECT_ID')
+full_user_name = f"projects/{project_id}/users/{username}"
+role_name = f"projects/{project_id}/roles/{group}" if group.startswith('roles/') else f"projects/{project_id}/roles/{group.replace('.', '_')}"
+
+# Note: GCP uses roles, not groups directly; group mapping must be handled via IAM roles or custom logic
+# This requires mapping groups to IAM roles and assigning via setIamPolicy or similar
+# For simplicity, placeholder shown; actual implementation depends on auth strategy

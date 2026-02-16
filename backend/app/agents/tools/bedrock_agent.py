@@ -1,12 +1,13 @@
 import logging
 import json
 import uuid
+import os
 from typing import Dict, Any
 
 from app.agents.tools.agent_tool import AgentTool
 from app.repositories.models.custom_bot import BotModel, AgentModel
 from app.routes.schemas.conversation import type_model_name
-from app.utils import get_bedrock_agent_client, get_bedrock_agent_runtime_client
+from google.cloud import aiplatform
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
@@ -19,12 +20,14 @@ class BedrockAgentInput(BaseModel):
 
 class BedrockAgent:
     def __init__(self):
-        self.runtime_client = get_bedrock_agent_runtime_client()
-        self.client = get_bedrock_agent_client()
+        self.project_id = os.getenv("GCP_PROJECT_ID", "default-project")
+        self.location = os.getenv("GCP_REGION", "us-central1")
+        aiplatform.init(project=self.project_id, location=self.location)
 
     def get_agent_description(self, agent_id):
         try:
-            response = self.client.get_agent(agentId=agent_id)
+            endpoint = aiplatform.Endpoint(f"projects/{self.project_id}/locations/{self.location}/endpoints/{agent_id}")
+            agent_info = endpoint.list_models()
             return response.get("agent", {}).get("description", "Bedrock Agent")
         except Exception as e:
             logger.error(f"Failed to get agent description: {e}")
@@ -35,12 +38,10 @@ class BedrockAgent:
             logger.info(
                 f"Invoking Bedrock Agent: agent_id={agent_id}, alias_id={alias_id}"
             )
-            response = self.runtime_client.invoke_agent(
-                agentId=agent_id,
-                agentAliasId=alias_id,
-                inputText=input_text,
-                sessionId=session_id,
-                enableTrace=True,
+            response = aiplatform.PredictionServiceClient().predict(
+                endpoint=aiplatform.Endpoint(f"projects/{project_id}/locations/{location}/endpoints/{agent_id}"),
+                instances=[{"input_text": input_text}],
+                parameters={"sessionId": session_id},
             )
 
             # Process response

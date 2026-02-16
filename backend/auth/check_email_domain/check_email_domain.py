@@ -2,7 +2,17 @@ import os
 import json
 from typing import Dict
 
-ALLOWED_SIGN_UP_EMAIL_DOMAINS_STR = os.environ.get("ALLOWED_SIGN_UP_EMAIL_DOMAINS_STR")
+from google.cloud import secretmanager
+import os
+
+def get_allowed_domains():
+    client = secretmanager.SecretManagerServiceClient()
+    project_id = os.environ.get("GCP_PROJECT_ID")
+    secret_name = f"projects/{project_id}/secrets/allowed_email_domains/versions/latest"
+    response = client.access_secret_version(name=secret_name)
+    return json.loads(response.payload.data.decode("UTF-8"))
+
+ALLOWED_SIGN_UP_EMAIL_DOMAINS = get_allowed_domains()
 ALLOWED_SIGN_UP_EMAIL_DOMAINS = (
     json.loads(ALLOWED_SIGN_UP_EMAIL_DOMAINS_STR)
     if ALLOWED_SIGN_UP_EMAIL_DOMAINS_STR

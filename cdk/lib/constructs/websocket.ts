@@ -1,16 +1,16 @@
 import { Construct } from "constructs";
-import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
+import * as apigateway from "@cdk-gcp/google-apigateway";
 import { WebSocketLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 
-import { IFunction, Runtime, SnapStartConf } from "aws-cdk-lib/aws-lambda";
+import { CloudFunction } from "@cdk-gcp/google-cloudfunctions";
 import * as path from "path";
-import * as iam from "aws-cdk-lib/aws-iam";
+import * as iam from "@cdk-gcp/google-iam";
 import { CfnOutput, Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
 import { Auth } from "./auth";
-import { ITable } from "aws-cdk-lib/aws-dynamodb";
+import { Table } from "@cdk-gcp/google-cloudspanner";
 import { CfnRouteResponse } from "aws-cdk-lib/aws-apigatewayv2";
 import * as logs from "aws-cdk-lib/aws-logs";
-import * as s3 from "aws-cdk-lib/aws-s3";
+import * as gcs from "@cdk-gcp/google-storage";
 import { excludeDockerImage } from "../constants/docker";
 import { PythonFunction } from "@aws-cdk/aws-lambda-python-alpha";
 import { Database } from "./database";
@@ -72,7 +72,7 @@ export class WebSocket extends Construct {
     );
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["bedrock:*"],
+        actions: ["aiplatform:*"],
         resources: ["*"],
       })
     );
@@ -80,14 +80,14 @@ export class WebSocket extends Construct {
       new iam.PolicyStatement({
         effect: iam.Effect.ALLOW,
         actions: ["cognito-idp:AdminListGroupsForUser"],
-        resources: [props.auth.userPool.userPoolArn],
+        resources: [props.auth.userPool.name],
       })
     );
 
     // get api key from secrets manager
     handlerRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["secretsmanager:GetSecretValue"],
+        actions: ["secretmanager:getSecretVersion"],
         resources: [
           `arn:aws:secretsmanager:${Stack.of(this).region}:${
             Stack.of(this).account
@@ -104,7 +104,7 @@ export class WebSocket extends Construct {
     props.largeMessageBucket.grantReadWrite(handlerRole);
     props.documentBucket.grantRead(handlerRole);
 
-    const handler = new PythonFunction(this, "HandlerV2", {
+    const handler = new cloudfunctions.PythonFunction(this, "HandlerV2", {
       entry: path.join(__dirname, "../../../backend"),
       index: "app/websocket.py",
       bundling: {

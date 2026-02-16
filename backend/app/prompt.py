@@ -1,4 +1,4 @@
-from app.bedrock import is_nova_model
+from app.vertex_ai import is_nova_model
 from app.vector_search import SearchResult
 from app.routes.schemas.conversation import type_model_name
 
