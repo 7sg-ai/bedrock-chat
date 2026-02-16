@@ -1,3 +1,4 @@
-boto3
-aws-lambda-powertools[all]
+google-cloud
+
+google-cloud-pubsub>=2.0.0
 
