@@ -1,0 +1,106 @@
+apiVersion: wdf.7sg.ai/v2
+kind: WorkloadDefinition
+metadata:
+  name: bedrock-chat-v2
+  version: "1.0.0"
+  description: >-
+    Bedrock Chat (BrChat) - multilingual generative AI chat platform on AWS.
+    FastAPI backend on AWS Lambda (Lambda Web Adapter) behind API Gateway,
+    Amazon Bedrock + Knowledge Bases for chat/RAG, DynamoDB for history,
+    OpenSearch Serverless as the vector store, and a Step Functions ingestion
+    pipeline for knowledge embedding.
+  tags:
+    env: prod
+security:
+  policies:
+    secretsInEnvAllowed: true
+secrets:
+  provider: awsSecretsManager
+  secretRefs: []
+source:
+  repo: https://github.com/7sg-ai/bedrock-chat
+  branch: main
+  path: .
+dataSources:
+  inputs: []
+  outputs: []
+scenarios:
+  native:
+    description: >-
+      AWS-native serverless deployment: a FastAPI backend on Lambda serves the
+      chat API via API Gateway using Amazon Bedrock (and Bedrock Knowledge Bases
+      for RAG), while a Step Functions / Lambda pipeline embeds external
+      knowledge into OpenSearch Serverless.
+    topology:
+      components:
+        - name: bedrock-chat-backend
+          role: api
+          runtime:
+            platform: serverless
+            regions:
+              - us-east-1
+            image:
+              registry: <aws-account-id>.dkr.ecr.us-east-1.amazonaws.com
+              repository: bedrock-chat-backend
+              tag: latest
+            env:
+              - name: PORT
+                value: '8080'
+              - name: LOG_LEVEL
+                value: INFO
+              - name: PYTHONUNBUFFERED
+                value: '1'
+              - name: BEDROCK_REGION
+                value: us-east-1
+            resources:
+              cpu: '1'
+              memory: 2Gi
+            autoscaling:
+              minReplicas: 1
+              maxReplicas: 10
+              policy:
+                metric: cpu
+                target: 70
+          endpoints:
+            - name: http
+              port: 8080
+              exposure: public
+              protocol: http
+              path: /
+        - name: bedrock-chat-embedding
+          role: worker
+          runtime:
+            platform: serverless
+            regions:
+              - us-east-1
+            image:
+              registry: <aws-account-id>.dkr.ecr.us-east-1.amazonaws.com
+              repository: bedrock-chat-embedding
+              tag: latest
+            env:
+              - name: LOG_LEVEL
+                value: INFO
+              - name: PYTHONUNBUFFERED
+                value: '1'
+              - name: BEDROCK_REGION
+                value: us-east-1
+            resources:
+              cpu: '1'
+              memory: 2Gi
+            autoscaling:
+              minReplicas: 1
+              maxReplicas: 5
+              policy:
+                metric: cpu
+                target: 70
+    deployments:
+      - name: aws-us-east-bedrock-chat
+        target:
+          provider: aws
+          region: us-east-1
+          tdfRef: bedrock-chat-aws-us-east-v2
+        identityRef: aws-iam-role://bedrock-chat
+        components:
+          - bedrock-chat-backend
+          - bedrock-chat-embedding
+  alternates: []

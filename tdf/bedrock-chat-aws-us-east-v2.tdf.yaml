@@ -1,0 +1,95 @@
+apiVersion: tdf.7sg.ai/v1
+kind: TargetDefinition
+metadata:
+  name: bedrock-chat-aws-us-east-v2
+  version: "1.0.0"
+  displayName: AWS US East - Bedrock Chat Target
+  description: >-
+    AWS target in us-east-1 for the Bedrock Chat workload: FastAPI backend on
+    Lambda + API Gateway, Amazon Bedrock + Knowledge Bases, DynamoDB, OpenSearch
+    Serverless (vector store), S3, CloudFront, Cognito, Step Functions, and
+    EventBridge.
+  tags:
+    provider: aws
+    geo: us
+    tier: native
+target:
+  provider: aws
+  regions:
+    - us-east-1
+  geography:
+    continent: na
+    country: us
+    zoneGroup: us-east
+  networking:
+    defaultNetworkPolicy: public
+  services:
+    - name: lambda
+      type: serverless
+      providerService: AWS Lambda
+      capabilities:
+        supportsOIDCWorkloadIdentity: true
+
+    - name: api-gateway
+      type: custom
+      providerService: Amazon API Gateway
+
+    - name: bedrock
+      type: ml-platform
+      providerService: Amazon Bedrock + Knowledge Bases
+      endpoints:
+        api: https://bedrock-runtime.us-east-1.amazonaws.com
+      capabilities:
+        supportsPrivateEndpoints: true
+
+    - name: dynamodb
+      type: database
+      providerService: Amazon DynamoDB
+
+    - name: opensearch-serverless
+      type: vector-store
+      providerService: Amazon OpenSearch Serverless
+      capabilities:
+        supportsVectorSearch: true
+
+    - name: s3
+      type: object-store
+      providerService: Amazon S3
+      capabilities:
+        supportsPrivateEndpoints: true
+
+    - name: cloudfront
+      type: network
+      providerService: Amazon CloudFront
+
+    - name: cognito
+      type: identity
+      providerService: Amazon Cognito
+
+    - name: step-functions
+      type: custom
+      providerService: AWS Step Functions
+
+    - name: eventbridge
+      type: queue
+      providerService: Amazon EventBridge Pipes
+
+    - name: ecr
+      type: container-registry
+      providerService: Amazon Elastic Container Registry
+      endpoints:
+        registry: <aws-account-id>.dkr.ecr.us-east-1.amazonaws.com
+
+    - name: waf
+      type: network
+      providerService: AWS WAF
+
+    - name: cloudwatch
+      type: observability
+      providerService: Amazon CloudWatch
+
+  infrastructure:
+    region: us-east-1
+    deploymentTool: aws-cdk
+    frontend:
+      delivery: cloudfront-s3
